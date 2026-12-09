@@ -1,0 +1,66 @@
+# Nom de la pipeline affiché dans GitHub Actions
+name: CI - AppRecrutement
+
+# Événements qui déclenchent la pipeline
+on:
+  push:
+    branches: [main]
+
+  pull_request:
+    branches: [main]
+
+# Permissions minimales nécessaires
+permissions:
+  contents: read
+
+# Définition des tâches à exécuter
+jobs:
+
+  build-and-test:
+
+    # Nom du job
+    name: Build and Test Spring Boot
+
+    # Machine virtuelle utilisée par GitHub Actions
+    runs-on: ubuntu-latest
+
+    # Les étapes du job
+    steps:
+
+      # Étape 1 : récupérer le code source depuis GitHub
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      # Étape 2 : installer Java
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      # Étape 3 : autoriser l'exécution du Maven Wrapper
+      - name: Grant execute permission
+        run: chmod +x mvnw
+
+      # Étape 4 : compiler le code source
+      - name: Compile application
+        run: ./mvnw -B clean compile
+
+      # Étape 5 : exécuter les tests
+      - name: Run tests
+        run: ./mvnw -B test
+
+      # Étape 6 : générer le fichier JAR
+      # Les tests ont déjà été exécutés à l'étape précédente
+      - name: Build JAR
+        run: ./mvnw -B package -DskipTests
+
+      # Étape 7 : sauvegarder le fichier JAR sur GitHub
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-recrutement
+          path: target/*.jar
+          retention-days: 7
+          if-no-files-found: error
