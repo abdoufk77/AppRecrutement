@@ -1,0 +1,27 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: candidat-service
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/candidats_db}
+    username: ${DB_USERNAME:candidat_user}
+    password: ${DB_PASSWORD:candidat_pass}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

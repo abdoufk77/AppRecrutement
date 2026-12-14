@@ -1,0 +1,271 @@
+services:
+
+  # ============ INFRASTRUCTURE ============
+
+  config-server:
+    build:
+      context: .
+      args:
+        SERVICE: config-server
+    container_name: config-server
+    ports:
+      - "8888:8888"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8888/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - recrutement-net
+
+  discovery-server:
+    build:
+      context: .
+      args:
+        SERVICE: discovery-server
+    container_name: discovery-server
+    ports:
+      - "8761:8761"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8761/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+    networks:
+      - recrutement-net
+
+  gateway:
+    build:
+      context: .
+      args:
+        SERVICE: gateway
+    container_name: gateway
+    ports:
+      - "8889:8889"
+    environment:
+      EUREKA_URL: http://discovery-server:8761/eureka/
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8889/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 40s
+    networks:
+      - recrutement-net
+
+  # ============ SERVICES MÉTIER ============
+
+  recruteur-service:
+    build:
+      context: .
+      args:
+        SERVICE: recruteur-service
+    container_name: recruteur-service
+    ports:
+      - "8081:8081"
+    environment:
+      EUREKA_URL: http://discovery-server:8761/eureka/
+      DB_URL: jdbc:postgresql://postgres:5432/recruteurs_db
+      DB_USERNAME: recruteur_user
+      DB_PASSWORD: recruteur_pass
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8081/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - recrutement-net
+
+  candidat-service:
+    build:
+      context: .
+      args:
+        SERVICE: candidat-service
+    container_name: candidat-service
+    ports:
+      - "8082:8082"
+    environment:
+      EUREKA_URL: http://discovery-server:8761/eureka/
+      DB_URL: jdbc:postgresql://postgres:5432/candidats_db
+      DB_USERNAME: candidat_user
+      DB_PASSWORD: candidat_pass
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8082/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - recrutement-net
+
+  administration-service:
+    build:
+      context: .
+      args:
+        SERVICE: administration-service
+    container_name: administration-service
+    ports:
+      - "8083:8083"
+    environment:
+      EUREKA_URL: http://discovery-server:8761/eureka/
+      DB_URL: jdbc:postgresql://postgres:5432/administration_db
+      DB_USERNAME: administration_user
+      DB_PASSWORD: administration_pass
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8083/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - recrutement-net
+
+  offre-service:
+    build:
+      context: .
+      args:
+        SERVICE: offre-service
+    container_name: offre-service
+    ports:
+      - "8084:8084"
+    environment:
+      EUREKA_URL: http://discovery-server:8761/eureka/
+      DB_URL: jdbc:postgresql://postgres:5432/offres_db
+      DB_USERNAME: offre_user
+      DB_PASSWORD: offre_pass
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8084/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - recrutement-net
+
+  ia-service:
+    build:
+      context: .
+      args:
+        SERVICE: ia-service
+    container_name: ia-service
+    ports:
+      - "8085:8085"
+    environment:
+      EUREKA_URL: http://discovery-server:8761/eureka/
+      DB_URL: jdbc:postgresql://postgres:5432/ai_db
+      DB_USERNAME: ia_user
+      DB_PASSWORD: ia_pass
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8085/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - recrutement-net
+
+  notification-service:
+    build:
+      context: .
+      args:
+        SERVICE: notification-service
+    container_name: notification-service
+    ports:
+      - "8086:8086"
+    environment:
+      EUREKA_URL: http://discovery-server:8761/eureka/
+      DB_URL: jdbc:postgresql://postgres:5432/notifications_db
+      DB_USERNAME: notification_user
+      DB_PASSWORD: notification_pass
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8086/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - recrutement-net
+
+  stockage-service:
+    build:
+      context: .
+      args:
+        SERVICE: stockage-service
+    container_name: stockage-service
+    ports:
+      - "8087:8087"
+    environment:
+      EUREKA_URL: http://discovery-server:8761/eureka/
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8087/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - recrutement-net
+
+  postgres:
+    image: postgres:17-alpine
+    container_name: postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - recrutement-net
+
+networks:
+  recrutement-net:
+    driver: bridge
+
+volumes:
+  postgres-data:
