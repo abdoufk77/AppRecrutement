@@ -4,7 +4,7 @@ services:
 
   config-server:
     build:
-      context: .
+      context: ./backend
       args:
         SERVICE: config-server
     container_name: config-server
@@ -21,7 +21,7 @@ services:
 
   discovery-server:
     build:
-      context: .
+      context: ./backend
       args:
         SERVICE: discovery-server
     container_name: discovery-server
@@ -38,7 +38,7 @@ services:
 
   gateway:
     build:
-      context: .
+      context: ./backend
       args:
         SERVICE: gateway
     container_name: gateway
@@ -62,7 +62,7 @@ services:
 
   recruteur-service:
     build:
-      context: .
+      context: ./backend
       args:
         SERVICE: recruteur-service
     container_name: recruteur-service
@@ -89,7 +89,7 @@ services:
 
   candidat-service:
     build:
-      context: .
+      context: ./backend
       args:
         SERVICE: candidat-service
     container_name: candidat-service
@@ -116,7 +116,7 @@ services:
 
   administration-service:
     build:
-      context: .
+      context: ./backend
       args:
         SERVICE: administration-service
     container_name: administration-service
@@ -143,7 +143,7 @@ services:
 
   offre-service:
     build:
-      context: .
+      context: ./backend
       args:
         SERVICE: offre-service
     container_name: offre-service
@@ -170,12 +170,12 @@ services:
 
   ia-service:
     build:
-      context: .
+      context: ./backend
       args:
         SERVICE: ia-service
     container_name: ia-service
     ports:
-      - "8085:8085"
+      - "8095:8085"
     environment:
       EUREKA_URL: http://discovery-server:8761/eureka/
       DB_URL: jdbc:postgresql://postgres:5432/ai_db
@@ -197,7 +197,7 @@ services:
 
   notification-service:
     build:
-      context: .
+      context: ./backend
       args:
         SERVICE: notification-service
     container_name: notification-service
@@ -224,7 +224,7 @@ services:
 
   stockage-service:
     build:
-      context: .
+      context: ./backend
       args:
         SERVICE: stockage-service
     container_name: stockage-service
@@ -232,15 +232,56 @@ services:
       - "8087:8087"
     environment:
       EUREKA_URL: http://discovery-server:8761/eureka/
+      DB_URL: jdbc:postgresql://postgres:5432/stockage_db
+      DB_USERNAME: stockage_user
+      DB_PASSWORD: stockage_pass
+      MINIO_ENDPOINT: http://minio:9000
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin
     depends_on:
       discovery-server:
         condition: service_healthy
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_started
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:8087/actuator/health"]
       interval: 10s
       timeout: 5s
       retries: 10
       start_period: 30s
+    networks:
+      - recrutement-net
+
+  # ============ FRONTEND ============
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - gateway
+    networks:
+      - recrutement-net
+
+
+  # Stockage objet compatible S3. L'image officielle minio/minio n'est plus publiée :
+  # on utilise l'image Chainguard (à remplacer si vous changez de solution de stockage).
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    container_name: minio
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio-data:/data
     networks:
       - recrutement-net
 
@@ -251,7 +292,7 @@ services:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     ports:
-      - "5432:5432"
+      - "5434:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
@@ -269,3 +310,4 @@ networks:
 
 volumes:
   postgres-data:
+  minio-data:

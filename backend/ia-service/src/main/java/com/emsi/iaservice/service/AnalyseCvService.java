@@ -1,0 +1,112 @@
+package com.emsi.iaservice.service;
+
+import com.emsi.iaservice.dto.AnalyseRequest;
+import com.emsi.iaservice.dto.AnalyseResponse;
+import com.emsi.iaservice.dto.EchecAnalyseRequest;
+import com.emsi.iaservice.dto.ResultatAnalyseRequest;
+import com.emsi.iaservice.entity.AnalyseCv;
+import com.emsi.iaservice.enums.StatutAnalyse;
+import com.emsi.iaservice.exception.ConflictException;
+import com.emsi.iaservice.exception.ResourceNotFoundException;
+import com.emsi.iaservice.repository.AnalyseCvRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Cycle de vie d'une analyse : EN_ATTENTE → EN_COURS → TERMINEE, ou ECHEC depuis EN_ATTENTE / EN_COURS.
+ */
+@Service
+@Transactional(readOnly = true)
+public class AnalyseCvService {
+
+    private final AnalyseCvRepository repository;
+
+    public AnalyseCvService(AnalyseCvRepository repository) {
+        this.repository = repository;
+    }
+
+    @Transactional
+    public AnalyseResponse demander(AnalyseRequest request) {
+        if (repository.existsByCandidatureIdAndCvIdAndStatutNot(
+                request.candidatureId(), request.cvId(), StatutAnalyse.ECHEC)) {
+            throw new ConflictException("Une analyse existe déjà pour cette candidature et ce CV");
+        }
+        AnalyseCv analyse = repository.save(new AnalyseCv(request.candidatureId(), request.cvId()));
+        return AnalyseResponse.from(analyse);
+    }
+
+    public List<AnalyseResponse> lister(UUID candidatureId, StatutAnalyse statut) {
+        List<AnalyseCv> analyses;
+        if (candidatureId != null && statut != null) {
+            analyses = repository.findByCandidatureIdAndStatut(candidatureId, statut);
+        } else if (candidatureId != null) {
+            analyses = repository.findByCandidatureId(candidatureId);
+        } else if (statut != null) {
+            analyses = repository.findByStatut(statut);
+        } else {
+            analyses = repository.findAll();
+        }
+        return analyses.stream().map(AnalyseResponse::from).toList();
+    }
+
+    public AnalyseResponse trouver(UUID id) {
+        return AnalyseResponse.from(chercher(id));
+    }
+
+    @Transactional
+    public AnalyseResponse demarrer(UUID id) {
+        AnalyseCv analyse = chercher(id);
+        exigerStatut(analyse, "démarrée", StatutAnalyse.EN_ATTENTE);
+        analyse.setStatut(StatutAnalyse.EN_COURS);
+        return AnalyseResponse.from(analyse);
+    }
+
+    @Transactional
+    public AnalyseResponse enregistrerResultat(UUID id, ResultatAnalyseRequest resultat) {
+        AnalyseCv analyse = chercher(id);
+        exigerStatut(analyse, "terminée", StatutAnalyse.EN_ATTENTE, StatutAnalyse.EN_COURS);
+        analyse.setCompetences(resultat.competences().stream()
+                .map(String::trim)
+                .filter(c -> !c.isEmpty())
+                .distinct()
+                .toList());
+        analyse.setScore(resultat.score());
+        analyse.setJustification(resultat.justification());
+        analyse.setStatut(StatutAnalyse.TERMINEE);
+        return AnalyseResponse.from(analyse);
+    }
+
+    @Transactional
+    public AnalyseResponse marquerEchec(UUID id, EchecAnalyseRequest request) {
+        AnalyseCv analyse = chercher(id);
+        exigerStatut(analyse, "marquée en échec", StatutAnalyse.EN_ATTENTE, StatutAnalyse.EN_COURS);
+        if (request != null && request.motif() != null && !request.motif().isBlank()) {
+            analyse.setJustification(request.motif().trim());
+        }
+        analyse.setStatut(StatutAnalyse.ECHEC);
+        return AnalyseResponse.from(analyse);
+    }
+
+    @Transactional
+    public void supprimer(UUID id) {
+        repository.delete(chercher(id));
+    }
+
+    private AnalyseCv chercher(UUID id) {
+        return repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Analyse introuvable : " + id));
+    }
+
+    private void exigerStatut(AnalyseCv analyse, String action, StatutAnalyse... autorises) {
+        for (StatutAnalyse s : autorises) {
+            if (analyse.getStatut() == s) {
+                return;
+            }
+        }
+        throw new ConflictException("L'analyse ne peut pas être " + action
+                + " : statut actuel " + analyse.getStatut());
+    }
+}
