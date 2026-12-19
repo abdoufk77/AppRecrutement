@@ -4,13 +4,19 @@ server:
 spring:
   application:
     name: config-server
-  profiles:
-    active: native
   cloud:
     config:
       server:
-        native:
-          search-locations: classpath:/configurations
+        git:
+          # Dépôt Git qui contient le dossier config-repo/ (surchargeable par variables d'environnement)
+          uri: ${CONFIG_GIT_URI:https://github.com/abdoufk77/AppRecrutement.git}
+          default-label: ${CONFIG_GIT_LABEL:configRepo}
+          search-paths: config-repo
+          clone-on-start: true
+          refresh-rate: 60
+          # Uniquement si le dépôt est privé (jeton d'accès, jamais le mot de passe du compte)
+          username: ${CONFIG_GIT_USERNAME:}
+          password: ${CONFIG_GIT_PASSWORD:}
 
 management:
   endpoints:

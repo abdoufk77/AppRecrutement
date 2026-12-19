@@ -1,6 +1,2 @@
-# Configuration partagée par tous les services (pour plus tard)
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info
+# Fichier inutilisé : la configuration est maintenant lue depuis Git (dossier config-repo/ à la racine du dépôt).
+# Ce fichier peut être supprimé.
