@@ -1,5 +1,8 @@
 package com.emsi.offreservice.exception;
 
+import feign.FeignException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -15,6 +18,8 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ProblemDetail> introuvable(ResourceNotFoundException ex) {
@@ -56,6 +61,28 @@ public class GlobalExceptionHandler {
         ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Données invalides");
         pd.setProperty("erreurs", erreurs);
         return ResponseEntity.badRequest().body(pd);
+    }
+
+    // ---- Appels OpenFeign vers les autres services ----
+
+    /** Le service distant répond 404 : la ressource référencée n'existe pas. */
+    @ExceptionHandler(FeignException.NotFound.class)
+    public ResponseEntity<ProblemDetail> externeIntrouvable(FeignException.NotFound ex) {
+        return reponse(HttpStatus.NOT_FOUND, "Ressource externe introuvable");
+    }
+
+    /** Autres échecs d'appel : communication impossible (-1), service indisponible (503), autre erreur HTTP (502). */
+    @ExceptionHandler(FeignException.class)
+    public ResponseEntity<ProblemDetail> feign(FeignException ex) {
+        log.warn("Appel Feign en échec : {} status={} cause={}",
+                ex.getClass().getSimpleName(), ex.status(), String.valueOf(ex.getCause()));
+        if (ex.status() == -1) {
+            return reponse(HttpStatus.SERVICE_UNAVAILABLE, "Échec de communication avec un service");
+        }
+        if (ex.status() == 503) {
+            return reponse(HttpStatus.SERVICE_UNAVAILABLE, "Service ou instance indisponible");
+        }
+        return reponse(HttpStatus.BAD_GATEWAY, "Erreur HTTP du service distant : " + ex.status());
     }
 
     private ResponseEntity<ProblemDetail> reponse(HttpStatus status, String detail) {

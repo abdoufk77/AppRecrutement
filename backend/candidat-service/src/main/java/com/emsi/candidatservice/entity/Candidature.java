@@ -48,6 +48,13 @@ public class Candidature {
     @Column(columnDefinition = "TEXT")
     private String message;
 
+    /**
+     * Clé envoyée par le client dans l'en-tête idempotencyKey : empêche une double création.
+     * Nullable en base seulement pour accepter d'éventuelles lignes déjà existantes.
+     */
+    @Column(name = "idempotency_key", unique = true, length = 255)
+    private String idempotencyKey;
+
     @Column(name = "date_candidature", nullable = false)
     private Instant dateCandidature;
 
@@ -64,8 +71,9 @@ public class Candidature {
         // requis par JPA
     }
 
-    public Candidature(Candidat candidat, UUID offreId, UUID cvId, String message) {
+    public Candidature(Candidat candidat, UUID offreId, UUID cvId, String message, String idempotencyKey) {
         this.candidat = candidat;
+        this.idempotencyKey = idempotencyKey;
         this.offreId = offreId;
         this.cvId = cvId;
         this.message = message;
@@ -89,6 +97,8 @@ public class Candidature {
     public UUID getCvId() { return cvId; }
 
     public String getMessage() { return message; }
+
+    public String getIdempotencyKey() { return idempotencyKey; }
 
     public Instant getDateCandidature() { return dateCandidature; }
 

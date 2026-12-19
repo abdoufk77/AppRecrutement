@@ -7,7 +7,10 @@ import com.emsi.iaservice.dto.ResultatAnalyseRequest;
 import com.emsi.iaservice.entity.AnalyseCv;
 import com.emsi.iaservice.enums.StatutAnalyse;
 import com.emsi.iaservice.exception.ConflictException;
+import com.emsi.iaservice.exception.RequeteInvalideException;
 import com.emsi.iaservice.exception.ResourceNotFoundException;
+import com.emsi.iaservice.feignclient.CandidatureDto;
+import com.emsi.iaservice.feignclient.CandidatureRequest;
 import com.emsi.iaservice.repository.AnalyseCvRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,9 +26,11 @@ import java.util.UUID;
 public class AnalyseCvService {
 
     private final AnalyseCvRepository repository;
+    private final CandidatureRequest candidatureRequest;
 
-    public AnalyseCvService(AnalyseCvRepository repository) {
+    public AnalyseCvService(AnalyseCvRepository repository, CandidatureRequest candidatureRequest) {
         this.repository = repository;
+        this.candidatureRequest = candidatureRequest;
     }
 
     @Transactional
@@ -33,6 +38,14 @@ public class AnalyseCvService {
         if (repository.existsByCandidatureIdAndCvIdAndStatutNot(
                 request.candidatureId(), request.cvId(), StatutAnalyse.ECHEC)) {
             throw new ConflictException("Une analyse existe déjà pour cette candidature et ce CV");
+        }
+        // La candidature doit exister dans candidat-service et porter ce CV (appel OpenFeign)
+        CandidatureDto candidature = candidatureRequest.getCandidatureById(request.candidatureId());
+        if (candidature.cvId() != null && !candidature.cvId().equals(request.cvId())) {
+            throw new RequeteInvalideException("Ce CV n'est pas celui joint à la candidature");
+        }
+        if ("ACCEPTEE".equals(candidature.statut()) || "REFUSEE".equals(candidature.statut())) {
+            throw new RequeteInvalideException("La candidature est déjà clôturée");
         }
         AnalyseCv analyse = repository.save(new AnalyseCv(request.candidatureId(), request.cvId()));
         return AnalyseResponse.from(analyse);

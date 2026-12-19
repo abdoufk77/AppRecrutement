@@ -9,7 +9,10 @@ import com.emsi.candidatservice.dto.ProfilCandidatRequest;
 import com.emsi.candidatservice.dto.ProjetDto;
 import com.emsi.candidatservice.entity.Candidat;
 import com.emsi.candidatservice.exception.ConflictException;
+import com.emsi.candidatservice.exception.RequeteInvalideException;
 import com.emsi.candidatservice.exception.ResourceNotFoundException;
+import com.emsi.candidatservice.feignclient.FichierDto;
+import com.emsi.candidatservice.feignclient.FichierRequest;
 import com.emsi.candidatservice.repository.CandidatRepository;
 import com.emsi.candidatservice.repository.CandidatureRepository;
 import org.springframework.stereotype.Service;
@@ -25,10 +28,13 @@ public class CandidatService {
 
     private final CandidatRepository repository;
     private final CandidatureRepository candidatureRepository;
+    private final FichierRequest fichierRequest;
 
-    public CandidatService(CandidatRepository repository, CandidatureRepository candidatureRepository) {
+    public CandidatService(CandidatRepository repository, CandidatureRepository candidatureRepository,
+                           FichierRequest fichierRequest) {
         this.repository = repository;
         this.candidatureRepository = candidatureRepository;
+        this.fichierRequest = fichierRequest;
     }
 
     @Transactional
@@ -95,6 +101,11 @@ public class CandidatService {
     @Transactional
     public CandidatResponse definirCv(UUID id, CvRequest request) {
         Candidat candidat = chercher(id);
+        // Le fichier doit exister dans stockage-service et être de type CV (appel OpenFeign)
+        FichierDto fichier = fichierRequest.getFichierById(request.cvId());
+        if (!"CV".equals(fichier.type())) {
+            throw new RequeteInvalideException("Le fichier indiqué n'est pas un CV");
+        }
         candidat.setCvId(request.cvId());
         return CandidatResponse.from(candidat);
     }

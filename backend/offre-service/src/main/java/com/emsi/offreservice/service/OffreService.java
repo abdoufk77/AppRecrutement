@@ -1,6 +1,7 @@
 package com.emsi.offreservice.service;
 
 import com.emsi.offreservice.dto.ExigenceDto;
+import com.emsi.offreservice.dto.OffreDetailResponse;
 import com.emsi.offreservice.dto.OffreRequest;
 import com.emsi.offreservice.dto.OffreResponse;
 import com.emsi.offreservice.dto.OffreUpdateRequest;
@@ -11,6 +12,8 @@ import com.emsi.offreservice.enums.TypeContrat;
 import com.emsi.offreservice.exception.ConflictException;
 import com.emsi.offreservice.exception.RequeteInvalideException;
 import com.emsi.offreservice.exception.ResourceNotFoundException;
+import com.emsi.offreservice.feignclient.RecruteurDto;
+import com.emsi.offreservice.feignclient.RecruteurRequest;
 import com.emsi.offreservice.repository.OffreRepository;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Sort;
@@ -29,15 +32,22 @@ import java.util.UUID;
 public class OffreService {
 
     private final OffreRepository repository;
+    private final RecruteurRequest recruteurRequest;
 
-    public OffreService(OffreRepository repository) {
+    public OffreService(OffreRepository repository, RecruteurRequest recruteurRequest) {
         this.repository = repository;
+        this.recruteurRequest = recruteurRequest;
     }
 
     @Transactional
     public OffreResponse creer(OffreRequest request) {
         verifierDates(null, request.dateLimite());
-        Offre offre = new Offre(request.recruteurId());
+        // Le recruteur doit exister et être actif dans recruteur-service (appel OpenFeign)
+        RecruteurDto recruteur = recruteurRequest.getRecruteurById(request.recruteurId());
+        if (!recruteur.actif()) {
+            throw new RequeteInvalideException("Ce recruteur est désactivé : il ne peut pas créer d'offre");
+        }
+        Offre offre = new Offre(recruteur.id());
         remplir(offre, request.titre(), request.entreprise(), request.ville(), request.typeContrat(),
                 request.domaine(), request.duree(), request.niveauEtude(), request.description(),
                 request.dateLimite(), request.exigences());
@@ -87,6 +97,14 @@ public class OffreService {
 
     public OffreResponse trouver(UUID id) {
         return OffreResponse.from(chercher(id));
+    }
+
+    /** Offre enrichie avec le recruteur responsable (appel OpenFeign). */
+    public OffreDetailResponse trouverDetail(UUID id) {
+        Offre offre = chercher(id);
+        RecruteurDto recruteur = recruteurRequest.getRecruteurById(offre.getRecruteurId());
+        return new OffreDetailResponse(OffreResponse.from(offre),
+                recruteur.nom(), recruteur.prenom(), recruteur.email());
     }
 
     @Transactional

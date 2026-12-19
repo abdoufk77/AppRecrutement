@@ -1,5 +1,6 @@
 package com.emsi.offreservice.controller;
 
+import com.emsi.offreservice.dto.OffreDetailResponse;
 import com.emsi.offreservice.dto.OffreRequest;
 import com.emsi.offreservice.dto.OffreResponse;
 import com.emsi.offreservice.dto.OffreUpdateRequest;
@@ -56,6 +57,11 @@ public class OffreController {
     @GetMapping("/{id}")
     public OffreResponse trouver(@PathVariable("id") UUID id) {
         return service.trouver(id);
+    }
+
+    @GetMapping("/{id}/detail")
+    public OffreDetailResponse trouverDetail(@PathVariable("id") UUID id) {
+        return service.trouverDetail(id);
     }
 
     @PutMapping("/{id}")
