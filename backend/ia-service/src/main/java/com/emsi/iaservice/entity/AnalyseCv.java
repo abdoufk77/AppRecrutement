@@ -48,6 +48,14 @@ public class AnalyseCv {
     @Column(nullable = false, length = 30)
     private StatutAnalyse statut = StatutAnalyse.EN_ATTENTE;
 
+    /** Identifiant du processus de candidature (saga) ; null si l'analyse a été créée à la main par l'API REST. */
+    @Column(name = "correlation_id", length = 255)
+    private String correlationId;
+
+    /** Candidature « figée » reçue dans offre.validee, rejouée telle quelle dans les événements d'analyse. */
+    @Column(name = "candidature_json", columnDefinition = "TEXT")
+    private String candidatureJson;
+
     protected AnalyseCv() {
         // requis par JPA
     }
@@ -56,6 +64,15 @@ public class AnalyseCv {
         this.candidatureId = candidatureId;
         this.cvId = cvId;
     }
+
+    public AnalyseCv(UUID candidatureId, UUID cvId, String correlationId, String candidatureJson) {
+        this(candidatureId, cvId);
+        this.correlationId = correlationId;
+        this.candidatureJson = candidatureJson;
+    }
+
+    public String getCorrelationId() { return correlationId; }
+    public String getCandidatureJson() { return candidatureJson; }
 
     public UUID getId() { return id; }
     public UUID getCandidatureId() { return candidatureId; }

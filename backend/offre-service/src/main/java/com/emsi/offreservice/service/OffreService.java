@@ -14,6 +14,9 @@ import com.emsi.offreservice.exception.RequeteInvalideException;
 import com.emsi.offreservice.exception.ResourceNotFoundException;
 import com.emsi.offreservice.feignclient.RecruteurDto;
 import com.emsi.offreservice.feignclient.RecruteurRequest;
+import com.emsi.contratevent.commun.Topics;
+import com.emsi.contratevent.offre.OffreArchiveeEvent;
+import com.emsi.offreservice.outbox.OutboxService;
 import com.emsi.offreservice.repository.OffreRepository;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Sort;
@@ -33,8 +36,10 @@ public class OffreService {
 
     private final OffreRepository repository;
     private final RecruteurRequest recruteurRequest;
+    private final OutboxService outbox;
 
-    public OffreService(OffreRepository repository, RecruteurRequest recruteurRequest) {
+    public OffreService(OffreRepository repository, RecruteurRequest recruteurRequest, OutboxService outbox) {
+        this.outbox = outbox;
         this.repository = repository;
         this.recruteurRequest = recruteurRequest;
     }
@@ -140,7 +145,13 @@ public class OffreService {
     @Transactional
     public OffreResponse archiver(UUID id) {
         Offre offre = chercher(id);
-        offre.setStatut(StatutOffre.ARCHIVEE);
+        if (offre.getStatut() != StatutOffre.ARCHIVEE) {
+            offre.setStatut(StatutOffre.ARCHIVEE);
+            // Fait publié via l'outbox : candidat-service annule les candidatures encore ouvertes (compensation)
+            outbox.ecrire(Topics.OFFRE_ARCHIVEE, offre.getId().toString(), OffreArchiveeEvent.creer(
+                    "offre-" + offre.getId(), null, offre.getId(), offre.getTitre(), offre.getEntreprise(),
+                    offre.getRecruteurId()));
+        }
         return OffreResponse.from(offre);
     }
 

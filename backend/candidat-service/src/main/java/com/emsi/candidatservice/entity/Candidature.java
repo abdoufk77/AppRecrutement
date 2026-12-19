@@ -60,7 +60,7 @@ public class Candidature {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private StatutCandidature statut = StatutCandidature.SOUMISE;
+    private StatutCandidature statut = StatutCandidature.EN_ATTENTE_OFFRE;
 
     @ElementCollection
     @CollectionTable(name = "candidature_historique", joinColumns = @JoinColumn(name = "candidature_id"))
@@ -78,14 +78,19 @@ public class Candidature {
         this.cvId = cvId;
         this.message = message;
         this.dateCandidature = Instant.now();
-        this.historique.add(new HistoriqueStatut(StatutCandidature.SOUMISE, this.dateCandidature,
-                "Candidature enregistrée sur la plateforme."));
+        this.historique.add(new HistoriqueStatut(StatutCandidature.EN_ATTENTE_OFFRE, this.dateCandidature,
+                "Candidature enregistrée, validation de l'offre en cours."));
     }
 
     /** Change le statut et ajoute la ligne correspondante à l'historique. */
     public void changerStatut(StatutCandidature nouveau, String note) {
         this.statut = nouveau;
         this.historique.add(new HistoriqueStatut(nouveau, Instant.now(), note));
+    }
+
+    /** Ajoute une ligne d'historique (le statut lui-même est changé par UPDATE conditionnel, voir le repository). */
+    public void ajouterHistorique(StatutCandidature statut, String note) {
+        this.historique.add(new HistoriqueStatut(statut, Instant.now(), note));
     }
 
     public UUID getId() { return id; }

@@ -6,8 +6,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Candidature enrichie : données locales + informations de l'offre (offre-service)
- * et du CV (stockage-service) récupérées par OpenFeign.
+ * Candidature enrichie lue depuis la VUE CQRS (candidature_vue) : plus aucun appel à offre-service.
+ * Seules les informations du fichier CV (stockage-service) restent lues à la demande par OpenFeign, de façon tolérante.
  */
 public record CandidatureDetailResponse(
         UUID id,
@@ -27,5 +27,6 @@ public record CandidatureDetailResponse(
         LocalDate offreDateLimite,
         UUID cvId,
         String cvNomFichier,
-        String cvUrl) {
+        String cvUrl,
+        Double analyseScore) {
 }

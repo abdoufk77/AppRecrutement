@@ -6,12 +6,11 @@ import com.emsi.candidatservice.dto.CandidatureResponse;
 import com.emsi.candidatservice.dto.ChangementStatutRequest;
 import com.emsi.candidatservice.enums.StatutCandidature;
 import com.emsi.candidatservice.service.CandidatureService;
+import com.emsi.candidatservice.vue.CandidatureVueService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -20,7 +19,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
@@ -32,17 +30,22 @@ import java.util.UUID;
 public class CandidatureController {
 
     private final CandidatureService service;
+    private final CandidatureVueService vueService;
 
-    public CandidatureController(CandidatureService service) {
+    public CandidatureController(CandidatureService service, CandidatureVueService vueService) {
         this.service = service;
+        this.vueService = vueService;
     }
 
     @PostMapping
     public ResponseEntity<CandidatureResponse> postuler(
             @Valid @RequestBody CandidatureRequest request,
             @NotBlank @Size(max = 255) @RequestHeader(name = "idempotencyKey") String idempotencyKey) {
-        CandidatureResponse cree = service.postuler(request, idempotencyKey);
-        return ResponseEntity.created(URI.create("/api/candidatures/" + cree.id())).body(cree);
+        CandidatureResponse acceptee = service.postuler(request, idempotencyKey);
+        // 202 : la demande est acceptée, la saga se poursuit en arrière-plan. Le statut final se lit par GET.
+        return ResponseEntity.accepted()
+                .location(URI.create("/api/candidatures/" + acceptee.id()))
+                .body(acceptee);
     }
 
     @GetMapping
@@ -58,10 +61,19 @@ public class CandidatureController {
         return service.trouver(id);
     }
 
-    /** Candidature enrichie avec l'offre et le CV (appels OpenFeign). */
+    /** Lecture CQRS : candidature enrichie (offre, score) servie par la vue candidature_vue, sans appel à offre-service. */
     @GetMapping("/{id}/detail")
     public CandidatureDetailResponse trouverDetail(@PathVariable("id") UUID id) {
-        return service.trouverDetail(id);
+        return vueService.detail(id);
+    }
+
+    /** Liste enrichie issue de la vue CQRS (mêmes filtres que la liste de base). */
+    @GetMapping("/vue")
+    public List<CandidatureDetailResponse> listerVue(
+            @RequestParam(name = "candidatId", required = false) UUID candidatId,
+            @RequestParam(name = "offreId", required = false) UUID offreId,
+            @RequestParam(name = "statut", required = false) StatutCandidature statut) {
+        return vueService.lister(candidatId, offreId, statut);
     }
 
     @PatchMapping("/{id}/statut")
@@ -70,9 +82,9 @@ public class CandidatureController {
         return service.changerStatut(id, request);
     }
 
-    @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void retirer(@PathVariable("id") UUID id) {
-        service.retirer(id);
+    /** Le candidat retire sa candidature (ANNULEE) : déclenche la compensation de la saga. */
+    @PostMapping("/{id}/annulation")
+    public CandidatureResponse annuler(@PathVariable("id") UUID id) {
+        return service.annuler(id);
     }
 }

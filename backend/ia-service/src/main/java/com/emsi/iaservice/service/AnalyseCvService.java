@@ -11,7 +11,15 @@ import com.emsi.iaservice.exception.RequeteInvalideException;
 import com.emsi.iaservice.exception.ResourceNotFoundException;
 import com.emsi.iaservice.feignclient.CandidatureDto;
 import com.emsi.iaservice.feignclient.CandidatureRequest;
+import com.emsi.contratevent.commun.CandidaturePayload;
+import com.emsi.contratevent.commun.Topics;
+import com.emsi.contratevent.ia.AnalyseEchoueeEvent;
+import com.emsi.contratevent.ia.AnalyseTermineeEvent;
+import com.emsi.iaservice.outbox.OutboxService;
 import com.emsi.iaservice.repository.AnalyseCvRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import tools.jackson.databind.json.JsonMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,12 +33,19 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class AnalyseCvService {
 
+    private static final Logger log = LoggerFactory.getLogger(AnalyseCvService.class);
+
     private final AnalyseCvRepository repository;
     private final CandidatureRequest candidatureRequest;
+    private final OutboxService outbox;
+    private final JsonMapper jsonMapper;
 
-    public AnalyseCvService(AnalyseCvRepository repository, CandidatureRequest candidatureRequest) {
+    public AnalyseCvService(AnalyseCvRepository repository, CandidatureRequest candidatureRequest,
+                            OutboxService outbox, JsonMapper jsonMapper) {
         this.repository = repository;
         this.candidatureRequest = candidatureRequest;
+        this.outbox = outbox;
+        this.jsonMapper = jsonMapper;
     }
 
     @Transactional
@@ -89,6 +104,13 @@ public class AnalyseCvService {
         analyse.setScore(resultat.score());
         analyse.setJustification(resultat.justification());
         analyse.setStatut(StatutAnalyse.TERMINEE);
+        // Saga : le résultat est un fait publié par ia-service (propriétaire de l'analyse)
+        CandidaturePayload candidature = candidatureDeLaSaga(analyse);
+        if (candidature != null) {
+            outbox.ecrire(Topics.ANALYSE_TERMINEE, candidature.id().toString(), AnalyseTermineeEvent.creer(
+                    analyse.getCorrelationId(), null, candidature, analyse.getId(), analyse.getScore(),
+                    List.copyOf(analyse.getCompetences()), analyse.getJustification()));
+        }
         return AnalyseResponse.from(analyse);
     }
 
@@ -100,12 +122,26 @@ public class AnalyseCvService {
             analyse.setJustification(request.motif().trim());
         }
         analyse.setStatut(StatutAnalyse.ECHEC);
+        CandidaturePayload candidature = candidatureDeLaSaga(analyse);
+        if (candidature != null) {
+            outbox.ecrire(Topics.ANALYSE_ECHOUEE, candidature.id().toString(), AnalyseEchoueeEvent.creer(
+                    analyse.getCorrelationId(), null, candidature, analyse.getId(), analyse.getJustification()));
+        }
         return AnalyseResponse.from(analyse);
     }
 
     @Transactional
     public void supprimer(UUID id) {
         repository.delete(chercher(id));
+    }
+
+    /** Candidature de la saga conservée à la réservation ; null pour une analyse créée à la main (aucun événement). */
+    private CandidaturePayload candidatureDeLaSaga(AnalyseCv analyse) {
+        if (analyse.getCandidatureJson() == null) {
+            log.info("Analyse {} créée hors saga : aucun événement publié", analyse.getId());
+            return null;
+        }
+        return jsonMapper.readValue(analyse.getCandidatureJson(), CandidaturePayload.class);
     }
 
     private AnalyseCv chercher(UUID id) {
