@@ -27,7 +27,7 @@ spring:
             - id: candidat-service
               uri: lb://candidat-service
               predicates:
-                - Path=/api/candidats/**
+                - Path=/api/candidats/**,/api/candidatures/**
             - id: administration-service
               uri: lb://administration-service
               predicates:
@@ -35,7 +35,7 @@ spring:
             - id: offre-service
               uri: lb://offre-service
               predicates:
-                - Path=/api/offres/**
+                - Path=/api/offres/**,/api/evenements/**
             - id: ia-service
               uri: lb://ia-service
               predicates:
