@@ -11,10 +11,12 @@ public record RecruteurResponse(
         String prenom,
         String email,
         String telephone,
-        boolean actif) {
+        String entreprise,
+        boolean actif,
+        java.time.Instant dateInscription) {
 
     public static RecruteurResponse from(Recruteur r) {
         return new RecruteurResponse(r.getId(), r.getKeycloakId(), r.getNom(), r.getPrenom(),
-                r.getEmail(), r.getTelephone(), r.isActif());
+                r.getEmail(), r.getTelephone(), r.getEntreprise(), r.isActif(), r.getDateInscription());
     }
 }

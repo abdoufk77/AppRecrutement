@@ -10,7 +10,7 @@ import com.emsi.iaservice.exception.ConflictException;
 import com.emsi.iaservice.exception.RequeteInvalideException;
 import com.emsi.iaservice.exception.ResourceNotFoundException;
 import com.emsi.iaservice.feignclient.CandidatureDto;
-import com.emsi.iaservice.feignclient.CandidatureRequest;
+import com.emsi.iaservice.feignclient.ResilientCandidatures;
 import com.emsi.contratevent.commun.CandidaturePayload;
 import com.emsi.contratevent.commun.Topics;
 import com.emsi.contratevent.ia.AnalyseEchoueeEvent;
@@ -36,14 +36,14 @@ public class AnalyseCvService {
     private static final Logger log = LoggerFactory.getLogger(AnalyseCvService.class);
 
     private final AnalyseCvRepository repository;
-    private final CandidatureRequest candidatureRequest;
+    private final ResilientCandidatures candidatures;
     private final OutboxService outbox;
     private final JsonMapper jsonMapper;
 
-    public AnalyseCvService(AnalyseCvRepository repository, CandidatureRequest candidatureRequest,
+    public AnalyseCvService(AnalyseCvRepository repository, ResilientCandidatures candidatures,
                             OutboxService outbox, JsonMapper jsonMapper) {
         this.repository = repository;
-        this.candidatureRequest = candidatureRequest;
+        this.candidatures = candidatures;
         this.outbox = outbox;
         this.jsonMapper = jsonMapper;
     }
@@ -55,7 +55,7 @@ public class AnalyseCvService {
             throw new ConflictException("Une analyse existe déjà pour cette candidature et ce CV");
         }
         // La candidature doit exister dans candidat-service et porter ce CV (appel OpenFeign)
-        CandidatureDto candidature = candidatureRequest.getCandidatureById(request.candidatureId());
+        CandidatureDto candidature = candidatures.getCandidatureByIdStrict(request.candidatureId());
         if (candidature.cvId() != null && !candidature.cvId().equals(request.cvId())) {
             throw new RequeteInvalideException("Ce CV n'est pas celui joint à la candidature");
         }

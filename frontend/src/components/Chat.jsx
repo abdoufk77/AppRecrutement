@@ -33,18 +33,19 @@ function Bulle({ message, nom, moi }) {
   );
 }
 
-export default function Chat({ nom, notice, accueil, exemple, questions, placeholder, repondre }) {
+export default function Chat({ nom, notice, accueil, exemple, questions, placeholder, repondre, repondreInitial }) {
   const { utilisateur } = useStore();
   const [messages, setMessages] = useState(() => [
     ...(accueil ? [accueil] : []),
-    ...(exemple ? [{ moi: true, texte: exemple }, repondre(exemple)] : []),
+    ...(exemple ? [{ moi: true, texte: exemple }, (repondreInitial ?? repondre)(exemple)] : []),
   ]);
   const [saisie, setSaisie] = useState('');
   const [attente, setAttente] = useState(false);
   const minuteur = useRef(null);
   const fil = useRef(null);
 
-  useEffect(() => () => clearTimeout(minuteur.current), []);
+  const actif = useRef(true);
+  useEffect(() => () => { actif.current = false; clearTimeout(minuteur.current); }, []);
   useEffect(() => {
     fil.current.scrollTop = fil.current.scrollHeight;
   }, [messages, attente]);
@@ -55,10 +56,16 @@ export default function Chat({ nom, notice, accueil, exemple, questions, placeho
     setMessages((m) => [...m, { moi: true, texte: question }]);
     setSaisie('');
     setAttente(true);
-    minuteur.current = setTimeout(() => {
-      setMessages((m) => [...m, repondre(question)]);
+    const historique = messages.filter((m) => m.texte).slice(-8).map((m) => ({ role: m.moi ? 'user' : 'model', texte: m.texte }));
+    // `repondre` peut être synchrone (réponses locales) ou asynchrone (API) ; on garde un délai minimal pour le confort.
+    Promise.all([
+      Promise.resolve().then(() => repondre(question, historique)).catch(() => ({ texte: "Désolé, une erreur est survenue. Réessayez dans un instant." })),
+      new Promise((ok) => { minuteur.current = setTimeout(ok, 700); }),
+    ]).then(([reponse]) => {
+      if (!actif.current) return;
+      setMessages((m) => [...m, reponse]);
       setAttente(false);
-    }, 700);
+    });
   };
 
   const recommencer = () => {

@@ -4,19 +4,17 @@ import { ApercuCv, DepotCv } from '../../components/Cv';
 import { Page } from '../../components/Layouts';
 import { Badge, Bouton, Carte, Etiquettes, IconeFond, Modale } from '../../components/ui';
 import { useCandidat } from '../../context/StoreContext';
-import { fichiersCv, telechargerCv } from '../../lib/cv';
-import { formatDate, formatTaille, isoJour } from '../../lib/format';
+import { telechargerCv } from '../../lib/cv';
+import { formatDate, formatTaille } from '../../lib/format';
 
 export default function MonCv() {
-  const { utilisateur, profil, majProfil, notifier } = useCandidat();
+  const { utilisateur, profil, majProfil, importerCv, notifier } = useCandidat();
   const [apercu, setApercu] = useState(false);
   const depot = useRef(null);
   const { cv } = profil;
 
-  const importer = (fichier) => {
-    fichiersCv.set(utilisateur.id, fichier);
-    majProfil(utilisateur.id, { cv: { nom: fichier.name, taille: fichier.size, date: isoJour(), etat: 'analyse', competences: [] } });
-    notifier('CV importé');
+  const importer = async (fichier) => {
+    if (await importerCv(utilisateur.id, fichier)) notifier('CV importé');
   };
 
   return (

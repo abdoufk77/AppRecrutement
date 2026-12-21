@@ -3,6 +3,8 @@
  * Simulation locale, sans modèle d'IA : 60 pts compétences, 20 pts formation, 20 pts expérience.
  * À remplacer par un appel à votre service d'analyse.
  */
+import { memeCompetence } from './competences';
+
 export const competencesDe = (profil) => [
   ...new Set([...(profil.competences ?? []), ...(profil.cv?.competences ?? [])]),
 ];
@@ -10,9 +12,9 @@ export const competencesDe = (profil) => [
 export const exigencesDe = (offre) => [...offre.competences, ...(offre.competencesBonus ?? [])];
 
 export function analyser(profil, offre) {
-  const acquises = competencesDe(profil).map((c) => c.toLowerCase());
+  const acquises = competencesDe(profil);
   const exigences = exigencesDe(offre);
-  const correspondantes = exigences.filter((c) => acquises.includes(c.toLowerCase()));
+  const correspondantes = exigences.filter((c) => acquises.some((a) => memeCompetence(a, c)));
   const manquantes = exigences.filter((c) => !correspondantes.includes(c));
   const technique = exigences.length
     ? Math.round((60 * correspondantes.length) / exigences.length)

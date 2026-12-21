@@ -6,15 +6,15 @@ import { DepotCv } from '../../components/Cv';
 import { Page } from '../../components/Layouts';
 import { Alerte, Badge, Bouton, Carte, Champ, FilAriane, lireFormulaire, ZoneTexte } from '../../components/ui';
 import { useCandidat } from '../../context/StoreContext';
-import { fichiersCv } from '../../lib/cv';
-import { formatDate, formatTaille, isoJour } from '../../lib/format';
+import { formatDate, formatTaille } from '../../lib/format';
 
 export default function Postuler() {
   const { id } = useParams();
-  const { utilisateur, profil, offreDe, estOuverte, mesCandidatures, postuler, majProfil } = useCandidat();
+  const { utilisateur, profil, offreDe, estOuverte, mesCandidatures, postuler, importerCv } = useCandidat();
   const [choix, setChoix] = useState(profil.cv ? 'actuel' : 'nouveau');
   const [fichier, setFichier] = useState(null);
   const [envoyee, setEnvoyee] = useState(false);
+  const [enCours, setEnCours] = useState(false);
   const offre = offreDe(id);
   if (!offre) return <Introuvable titre="Postuler à l'offre" retour="/candidat/offres" label="Retour aux offres" />;
 
@@ -22,18 +22,18 @@ export default function Postuler() {
   const ouverte = estOuverte(offre);
   const cvPret = choix === 'actuel' ? Boolean(profil.cv) : Boolean(fichier);
 
-  const soumettre = (e) => {
+  const soumettre = async (e) => {
     e.preventDefault();
     const { message } = lireFormulaire(e.currentTarget);
-    if (choix === 'nouveau') {
-      fichiersCv.set(utilisateur.id, fichier);
-      majProfil(utilisateur.id, {
-        cv: { nom: fichier.name, taille: fichier.size, date: isoJour(), etat: 'analyse', competences: [] },
-      });
+    setEnCours(true);
+    // Un nouveau CV est d'abord enregistré (stockage-service), puis la candidature est déposée.
+    const cvPrepare = choix === 'nouveau' ? await importerCv(utilisateur.id, fichier) : true;
+    const ok = cvPrepare && (await postuler(utilisateur.id, id, { message }));
+    setEnCours(false);
+    if (ok) {
+      setEnvoyee(true);
+      window.scrollTo({ top: 0 });
     }
-    postuler(utilisateur.id, id, { message, cv: choix === 'actuel' ? profil.cv.nom : fichier.name });
-    setEnvoyee(true);
-    window.scrollTo({ top: 0 });
   };
 
   const option = (actif) => `p-4 rounded border ${actif ? 'border-primary bg-primary-soft' : 'border-outline hover:border-outline-strong'}`;
@@ -55,7 +55,7 @@ export default function Postuler() {
 
       {envoyee ? (
         <Alerte ton="succes" icone={CircleCheck} titre="Candidature envoyée avec succès" role="status">
-          Votre dossier a été transmis à {offre.entreprise}. Vous pouvez suivre son avancement dans « Mes candidatures ».
+          Votre demande est enregistrée : la validation de l'offre et l'analyse de votre CV se poursuivent en arrière-plan. Suivez l'avancement dans « Mes candidatures ».
         </Alerte>
       ) : existante ? (
         <Alerte ton="erreur" icone={CircleAlert} titre="Candidature déjà existante" role="alert">
@@ -109,7 +109,7 @@ export default function Postuler() {
             </Champ>
             <div className="pt-4 border-t border-outline flex flex-wrap items-center justify-end gap-3">
               <Bouton to={`/candidat/offres/${id}`} variante="secondaire" taille="lg">Annuler</Bouton>
-              <Bouton type="submit" taille="lg" disabled={!cvPret}>Confirmer la candidature</Bouton>
+              <Bouton type="submit" taille="lg" disabled={!cvPret || enCours}>{enCours ? 'Envoi en cours…' : 'Confirmer la candidature'}</Bouton>
             </div>
           </Carte>
         </form>

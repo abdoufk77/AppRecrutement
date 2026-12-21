@@ -12,8 +12,15 @@ import com.emsi.offreservice.enums.TypeContrat;
 import com.emsi.offreservice.exception.ConflictException;
 import com.emsi.offreservice.exception.RequeteInvalideException;
 import com.emsi.offreservice.exception.ResourceNotFoundException;
+import com.emsi.offreservice.exception.ServiceExterneIndisponibleException;
 import com.emsi.offreservice.feignclient.RecruteurDto;
-import com.emsi.offreservice.feignclient.RecruteurRequest;
+import com.emsi.offreservice.feignclient.ResilientRecruteurs;
+import com.emsi.offreservice.security.Acces;
+import feign.FeignException;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import io.github.resilience4j.ratelimiter.RequestNotPermitted;
+import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import com.emsi.contratevent.commun.Topics;
 import com.emsi.contratevent.offre.OffreArchiveeEvent;
 import com.emsi.offreservice.outbox.OutboxService;
@@ -35,20 +42,24 @@ import java.util.UUID;
 public class OffreService {
 
     private final OffreRepository repository;
-    private final RecruteurRequest recruteurRequest;
+    private final ResilientRecruteurs recruteurs;
     private final OutboxService outbox;
 
-    public OffreService(OffreRepository repository, RecruteurRequest recruteurRequest, OutboxService outbox) {
+    public OffreService(OffreRepository repository, ResilientRecruteurs recruteurs, OutboxService outbox) {
         this.outbox = outbox;
         this.repository = repository;
-        this.recruteurRequest = recruteurRequest;
+        this.recruteurs = recruteurs;
     }
 
     @Transactional
     public OffreResponse creer(OffreRequest request) {
+        Acces acces = Acces.courant();
+        if (!acces.toutPermis() && !request.recruteurId().equals(profilRecruteur(acces))) {
+            throw Acces.interdit("Vous ne pouvez créer une offre que pour votre propre compte recruteur");
+        }
         verifierDates(null, request.dateLimite());
         // Le recruteur doit exister et être actif dans recruteur-service (appel OpenFeign)
-        RecruteurDto recruteur = recruteurRequest.getRecruteurById(request.recruteurId());
+        RecruteurDto recruteur = recruteurs.getRecruteurByIdStrict(request.recruteurId());
         if (!recruteur.actif()) {
             throw new RequeteInvalideException("Ce recruteur est désactivé : il ne peut pas créer d'offre");
         }
@@ -65,12 +76,21 @@ public class OffreService {
      * @param ouvertes true = offres publiées dont la date limite n'est pas dépassée
      * @param q        texte recherché dans le titre ou l'entreprise
      */
-    public List<OffreResponse> lister(StatutOffre statut, UUID recruteurId, String ville, TypeContrat typeContrat,
-                                      String domaine, Boolean ouvertes, String q) {
+    public Page<OffreResponse> lister(StatutOffre statutDemande, UUID recruteurId, String ville, TypeContrat typeContrat,
+                                      String domaine, Boolean ouvertes, String q, Pageable pageable) {
+        // Visibilité : visiteurs et candidats ne voient que les offres publiées ; un recruteur y ajoute les siennes.
+        Acces acces = Acces.courant();
+        final boolean restreint = !acces.toutPermis();
+        final UUID miennes = restreint && acces.recruteur() ? profilRecruteurOuNull(acces) : null;
+        final StatutOffre statutFinal = statutDemande;
         Specification<Offre> filtres = (root, query, cb) -> {
             List<Predicate> predicats = new ArrayList<>();
-            if (statut != null) {
-                predicats.add(cb.equal(root.get("statut"), statut));
+            if (restreint) {
+                Predicate publiee = cb.equal(root.get("statut"), StatutOffre.PUBLIEE);
+                predicats.add(miennes == null ? publiee : cb.or(publiee, cb.equal(root.get("recruteurId"), miennes)));
+            }
+            if (statutFinal != null) {
+                predicats.add(cb.equal(root.get("statut"), statutFinal));
             }
             if (recruteurId != null) {
                 predicats.add(cb.equal(root.get("recruteurId"), recruteurId));
@@ -96,25 +116,30 @@ public class OffreService {
             }
             return cb.and(predicats.toArray(new Predicate[0]));
         };
-        return repository.findAll(filtres, Sort.by(Sort.Direction.DESC, "datePublication"))
-                .stream().map(OffreResponse::from).toList();
+        return repository.findAll(filtres, pageable).map(OffreResponse::from);
     }
 
     public OffreResponse trouver(UUID id) {
-        return OffreResponse.from(chercher(id));
+        return OffreResponse.from(chercherVisible(id));
     }
 
     /** Offre enrichie avec le recruteur responsable (appel OpenFeign). */
+    @RateLimiter(name = "consultation", fallbackMethod = "detailLimite")
     public OffreDetailResponse trouverDetail(UUID id) {
-        Offre offre = chercher(id);
-        RecruteurDto recruteur = recruteurRequest.getRecruteurById(offre.getRecruteurId());
+        Offre offre = chercherVisible(id);
+        RecruteurDto recruteur = recruteurs.getRecruteurByIdTolerant(offre.getRecruteurId());
         return new OffreDetailResponse(OffreResponse.from(offre),
                 recruteur.nom(), recruteur.prenom(), recruteur.email());
     }
 
+    /** Quota atteint : l'offre seule, sans le recruteur, sans appel Feign (mode dégradé). */
+    public OffreDetailResponse detailLimite(UUID id, RequestNotPermitted cause) {
+        return new OffreDetailResponse(OffreResponse.from(chercherVisible(id)), null, null, null);
+    }
+
     @Transactional
     public OffreResponse modifier(UUID id, OffreUpdateRequest request) {
-        Offre offre = chercher(id);
+        Offre offre = chercherPourEcriture(id);
         if (offre.getStatut() == StatutOffre.ARCHIVEE) {
             throw new ConflictException("Une offre archivée ne peut plus être modifiée");
         }
@@ -128,7 +153,7 @@ public class OffreService {
     /** BROUILLON → PUBLIEE : fixe la date de publication à aujourd'hui si elle n'existe pas encore. */
     @Transactional
     public OffreResponse publier(UUID id) {
-        Offre offre = chercher(id);
+        Offre offre = chercherPourEcriture(id);
         if (offre.getStatut() == StatutOffre.ARCHIVEE) {
             throw new ConflictException("Une offre archivée ne peut pas être republiée");
         }
@@ -144,7 +169,7 @@ public class OffreService {
 
     @Transactional
     public OffreResponse archiver(UUID id) {
-        Offre offre = chercher(id);
+        Offre offre = chercherPourEcriture(id);
         if (offre.getStatut() != StatutOffre.ARCHIVEE) {
             offre.setStatut(StatutOffre.ARCHIVEE);
             // Fait publié via l'outbox : candidat-service annule les candidatures encore ouvertes (compensation)
@@ -157,7 +182,50 @@ public class OffreService {
 
     @Transactional
     public void supprimer(UUID id) {
-        repository.delete(chercher(id));
+        repository.delete(chercherPourEcriture(id));
+    }
+
+    /** Lecture : une offre non publiée n'est visible que par son recruteur et les administrateurs (sinon : introuvable). */
+    private Offre chercherVisible(UUID id) {
+        Offre offre = chercher(id);
+        if (offre.getStatut() != StatutOffre.PUBLIEE) {
+            Acces acces = Acces.courant();
+            if (!acces.toutPermis() && !(acces.recruteur() && offre.getRecruteurId().equals(profilRecruteur(acces)))) {
+                throw new ResourceNotFoundException("Offre introuvable : " + id);
+            }
+        }
+        return offre;
+    }
+
+    /** Écriture : seul le recruteur propriétaire (ou un administrateur) peut modifier, publier, archiver, supprimer. */
+    private Offre chercherPourEcriture(UUID id) {
+        Offre offre = chercher(id);
+        Acces acces = Acces.courant();
+        if (!acces.toutPermis() && !(acces.recruteur() && offre.getRecruteurId().equals(profilRecruteur(acces)))) {
+            throw Acces.interdit("Cette offre appartient à un autre recruteur");
+        }
+        return offre;
+    }
+
+    /** Pour les listes : sans profil ou si recruteur-service est indisponible, on retombe sur les offres publiées. */
+    private UUID profilRecruteurOuNull(Acces acces) {
+        try {
+            return profilRecruteur(acces);
+        } catch (org.springframework.web.server.ResponseStatusException | ServiceExterneIndisponibleException e) {
+            return null;
+        }
+    }
+
+    /** Identifiant du profil recruteur du compte connecté (recruteur-service, avec cache et repli 503). */
+    private UUID profilRecruteur(Acces acces) {
+        if (!acces.recruteur() || acces.id() == null) {
+            throw Acces.interdit("Réservé aux recruteurs");
+        }
+        try {
+            return recruteurs.getRecruteurParKeycloakStrict(acces.id()).id();
+        } catch (FeignException.NotFound e) {
+            throw Acces.interdit("Aucun profil recruteur ne correspond à ce compte");
+        }
     }
 
     private Offre chercher(UUID id) {

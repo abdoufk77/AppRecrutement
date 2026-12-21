@@ -73,10 +73,48 @@ public class NotificationSagaService {
             return;
         }
         CandidaturePayload c = e.candidature();
-        String titre = "Votre candidature a évolué";
-        String texte = "Votre candidature à " + libelleOffre(c) + " est maintenant « " + e.nouveauStatut() + " »."
-                + (e.note() != null && !e.note().isBlank() ? " " + e.note() : "");
+        String offre = libelleOffre(c);
+        String statut = e.nouveauStatut() == null ? "" : e.nouveauStatut();
+        String titre;
+        String texte;
+        switch (statut) {
+            case "ACCEPTEE" -> {
+                titre = "Félicitations, candidature acceptée";
+                texte = "Bonne nouvelle : votre candidature à " + offre + " a été acceptée.";
+            }
+            case "REFUSEE" -> {
+                titre = "Candidature non retenue";
+                texte = "Nous sommes désolés : votre candidature à " + offre + " n'a pas été retenue.";
+            }
+            case "PRESELECTIONNEE" -> {
+                titre = "Vous êtes présélectionné(e)";
+                texte = "Votre candidature à " + offre + " a été présélectionnée.";
+            }
+            case "EN_EVALUATION" -> {
+                titre = "Candidature en cours d'évaluation";
+                texte = "Votre candidature à " + offre + " est en cours d'évaluation par le recruteur.";
+            }
+            default -> {
+                titre = "Votre candidature a évolué";
+                texte = "Votre candidature à " + offre + " est maintenant « " + libelleStatut(statut) + " ».";
+            }
+        }
+        if (e.note() != null && !e.note().isBlank()) {
+            texte += " Message du recruteur : " + e.note().trim();
+        }
         repository.save(new Notification(destinataire(c), TypeNotification.STATUT, titre, texte));
+        // Un e-mail accompagne chaque évolution de statut (préférence du candidat déjà vérifiée plus haut).
+        emailService.envoyer(c.candidatEmail(), titre + " — " + offre,
+                "Bonjour " + nomComplet(c) + ",\n\n" + texte + "\n\nL'équipe AppRecrutement");
+    }
+
+    private String libelleStatut(String statut) {
+        return switch (statut) {
+            case "EN_ANALYSE" -> "en analyse";
+            case "SOUMISE" -> "soumise";
+            case "ANNULEE" -> "annulée";
+            default -> statut.toLowerCase().replace('_', ' ');
+        };
     }
 
     private String destinataire(CandidaturePayload c) {

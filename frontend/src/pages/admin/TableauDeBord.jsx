@@ -30,7 +30,7 @@ export default function TableauDeBord() {
             <Lien to="/admin/utilisateurs">Voir tous</Lien>
           </div>
           <Tableau
-            lignes={[...utilisateurs].sort((a, b) => b.inscription.localeCompare(a.inscription)).slice(0, 4)}
+            lignes={[...utilisateurs].sort((a, b) => (b.inscription ?? "").localeCompare(a.inscription ?? "")).slice(0, 4)}
             colonnes={[
               { titre: 'Nom', classe: 'text-on-surface', rendu: nomComplet },
               { titre: 'Rôle', rendu: (u) => ROLES[u.role] },

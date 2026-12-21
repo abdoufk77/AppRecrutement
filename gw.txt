@@ -1,0 +1,80 @@
+gateway  |  /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+gateway  | ( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+gateway  |  \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+gateway  |   '  |____| .__|_| |_|_| |_\__, | / / / /
+gateway  |  =========|_|==============|___/=/_/_/_/
+gateway  | 
+gateway  |  :: Spring Boot ::                (v4.2.0)
+gateway  | 
+gateway  | 2026-12-20T23:56:05.991Z  INFO 1 --- [gateway] [           main] o.s.c.c.c.ConfigServerConfigDataLoader   : Fetching config from server at : http://config-server:8888
+gateway  | 2026-12-20T23:56:05.999Z  INFO 1 --- [gateway] [           main] o.s.c.c.c.ConfigServerConfigDataLoader   : Exception on Url - http://config-server:8888:org.springframework.web.client.ResourceAccessException: I/O error on GET request for "http://config-server:8888/gateway/default": Connection refused. Will be trying the next url if available
+gateway  | 2026-12-20T23:56:06.454Z ERROR 1 --- [gateway] [           main] o.s.boot.SpringApplication               : Application run failed
+gateway  | 
+gateway  | org.springframework.cloud.config.client.ConfigClientFailFastException: Could not locate PropertySource and the resource is not optional, failing
+gateway  | 	at org.springframework.cloud.config.client.ConfigServerConfigDataLoader.doLoad(ConfigServerConfigDataLoader.java:219) ~[spring-cloud-config-client-5.1.0.jar!/:5.1.0]
+gateway  | 	at org.springframework.cloud.config.client.ConfigClientRetryBootstrapper.lambda$initialize$1(ConfigClientRetryBootstrapper.java:42) ~[spring-cloud-config-client-5.1.0.jar!/:5.1.0]
+gateway  | 	at org.springframework.cloud.config.client.ConfigServerConfigDataLoader.load(ConfigServerConfigDataLoader.java:97) ~[spring-cloud-config-client-5.1.0.jar!/:5.1.0]
+gateway  | 	at org.springframework.cloud.config.client.ConfigServerConfigDataLoader.load(ConfigServerConfigDataLoader.java:64) ~[spring-cloud-config-client-5.1.0.jar!/:5.1.0]
+gateway  | 	at org.springframework.boot.context.config.ConfigDataLoaders.load(ConfigDataLoaders.java:88) ~[spring-boot-4.2.0.jar!/:4.2.0]
+gateway  | 	at org.springframework.boot.context.config.ConfigDataImporter.load(ConfigDataImporter.java:121) ~[spring-boot-4.2.0.jar!/:4.2.0]
+gateway  | 	at org.springframework.boot.context.config.ConfigDataImporter.resolveAndLoad(ConfigDataImporter.java:76) ~[spring-boot-4.2.0.jar!/:4.2.0]
+gateway  | 	at org.springframework.boot.context.config.ConfigDataEnvironmentContributors.withProcessedImports(ConfigDataEnvironmentContributors.java:118) ~[spring-boot-4.2.0.jar!/:4.2.0]
+gateway  | 	at org.springframework.boot.context.config.ConfigDataEnvironment.processInitial(ConfigDataEnvironment.java:241) ~[spring-boot-4.2.0.jar!/:4.2.0]
+gateway  | 	at org.springframework.boot.context.config.ConfigDataEnvironment.processAndApply(ConfigDataEnvironment.java:228) ~[spring-boot-4.2.0.jar!/:4.2.0]
+gateway  | 	at org.springframework.boot.context.config.ConfigDataEnvironmentPostProcessor.postProcessEnvironment(ConfigDataEnvironmentPostProcessor.java:85) ~[spring-boot-4.2.0.jar!/:4.2.0]
+gateway  | 	at org.springframework.boot.context.config.ConfigDataEnvironmentPostProcessor.postProcessEnvironment(ConfigDataEnvironmentPostProcessor.java:78) ~[spring-boot-4.2.0.jar!/:4.2.0]
+gateway  | 	at org.springframework.boot.support.EnvironmentPostProcessorApplicationListener.onApplicationEnvironmentPreparedEvent(EnvironmentPostProcessorApplicationListener.java:125) ~[spring-boot-4.2.0.jar!/:4.2.0]
+gateway  | 	at org.springframework.boot.support.EnvironmentPostProcessorApplicationListener.onApplicationEvent(EnvironmentPostProcessorApplicationListener.java:108) ~[spring-boot-4.2.0.jar!/:4.2.0]
+gateway  | 	at org.springframework.context.event.SimpleApplicationEventMulticaster.doInvokeListener(SimpleApplicationEventMulticaster.java:180) ~[spring-context-7.1.0.jar!/:7.1.0]
+gateway  | 	at org.springframework.context.event.SimpleApplicationEventMulticaster.invokeListener(SimpleApplicationEventMulticaster.java:173) ~[spring-context-7.1.0.jar!/:7.1.0]
+gateway  | 	at org.springframework.context.event.SimpleApplicationEventMulticaster.multicastEvent(SimpleApplicationEventMulticaster.java:151) ~[spring-context-7.1.0.jar!/:7.1.0]
+gateway  | 	at org.springframework.context.event.SimpleApplicationEventMulticaster.multicastEvent(SimpleApplicationEventMulticaster.java:133) ~[spring-context-7.1.0.jar!/:7.1.0]
+gateway  | 	at org.springframework.boot.context.event.EventPublishingRunListener.multicastInitialEvent(EventPublishingRunListener.java:125) ~[spring-boot-4.2.0.jar!/:4.2.0]
+gateway  | 	at org.springframework.boot.context.event.EventPublishingRunListener.environmentPrepared(EventPublishingRunListener.java:70) ~[spring-boot-4.2.0.jar!/:4.2.0]
+gateway  | 	at org.springframework.boot.SpringApplicationRunListeners.lambda$environmentPrepared$0(SpringApplicationRunListeners.java:54) ~[spring-boot-4.2.0.jar!/:4.2.0]
+gateway  | 	at java.base/java.lang.Iterable.forEach(Unknown Source) ~[na:na]
+gateway  | 	at org.springframework.boot.SpringApplicationRunListeners.doWithListeners(SpringApplicationRunListeners.java:115) ~[spring-boot-4.2.0.jar!/:4.2.0]
+gateway  | 	at org.springframework.boot.SpringApplicationRunListeners.doWithListeners(SpringApplicationRunListeners.java:109) ~[spring-boot-4.2.0.jar!/:4.2.0]
+gateway  | 	at org.springframework.boot.SpringApplicationRunListeners.environmentPrepared(SpringApplicationRunListeners.java:53) ~[spring-boot-4.2.0.jar!/:4.2.0]
+gateway  | 	at org.springframework.boot.SpringApplication.prepareEnvironment(SpringApplication.java:342) ~[spring-boot-4.2.0.jar!/:4.2.0]
+gateway  | 	at org.springframework.boot.SpringApplication.run(SpringApplication.java:304) ~[spring-boot-4.2.0.jar!/:4.2.0]
+gateway  | 	at org.springframework.boot.SpringApplication.run(SpringApplication.java:1354) ~[spring-boot-4.2.0.jar!/:4.2.0]
+gateway  | 	at org.springframework.boot.SpringApplication.run(SpringApplication.java:1343) ~[spring-boot-4.2.0.jar!/:4.2.0]
+gateway  | 	at com.emsi.gateway.GatewayApplication.main(GatewayApplication.java:11) ~[!/:0.0.1-SNAPSHOT]
+gateway  | 	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method) ~[na:na]
+gateway  | 	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(Unknown Source) ~[na:na]
+gateway  | 	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(Unknown Source) ~[na:na]
+gateway  | 	at java.base/java.lang.reflect.Method.invoke(Unknown Source) ~[na:na]
+gateway  | 	at org.springframework.boot.loader.launch.Launcher.launch(Launcher.java:94) ~[app.jar:0.0.1-SNAPSHOT]
+gateway  | 	at org.springframework.boot.loader.launch.Launcher.launch(Launcher.java:52) ~[app.jar:0.0.1-SNAPSHOT]
+gateway  | 	at org.springframework.boot.loader.launch.JarLauncher.main(JarLauncher.java:28) ~[app.jar:0.0.1-SNAPSHOT]
+gateway  | Caused by: org.springframework.web.client.ResourceAccessException: I/O error on GET request for "http://config-server:8888/gateway/default": Connection refused
+gateway  | 	at org.springframework.web.client.RestTemplate.createResourceAccessException(RestTemplate.java:783) ~[spring-web-7.1.0.jar!/:7.1.0]
+gateway  | 	at org.springframework.web.client.RestTemplate.doExecute(RestTemplate.java:763) ~[spring-web-7.1.0.jar!/:7.1.0]
+gateway  | 	at org.springframework.web.client.RestTemplate.execute(RestTemplate.java:680) ~[spring-web-7.1.0.jar!/:7.1.0]
+gateway  | 	at org.springframework.web.client.RestTemplate.exchange(RestTemplate.java:564) ~[spring-web-7.1.0.jar!/:7.1.0]
+gateway  | 	at org.springframework.cloud.config.client.ConfigServerConfigDataLoader.getRemoteEnvironment(ConfigServerConfigDataLoader.java:350) ~[spring-cloud-config-client-5.1.0.jar!/:5.1.0]
+gateway  | 	at org.springframework.cloud.config.client.ConfigServerConfigDataLoader.doLoad(ConfigServerConfigDataLoader.java:131) ~[spring-cloud-config-client-5.1.0.jar!/:5.1.0]
+gateway  | 	... 36 common frames omitted
+gateway  | Caused by: java.net.ConnectException: Connection refused
+gateway  | 	at java.base/sun.nio.ch.Net.pollConnect(Native Method) ~[na:na]
+gateway  | 	at java.base/sun.nio.ch.Net.pollConnectNow(Unknown Source) ~[na:na]
+gateway  | 	at java.base/sun.nio.ch.NioSocketImpl.timedFinishConnect(Unknown Source) ~[na:na]
+gateway  | 	at java.base/sun.nio.ch.NioSocketImpl.connect(Unknown Source) ~[na:na]
+gateway  | 	at java.base/java.net.Socket.connect(Unknown Source) ~[na:na]
+gateway  | 	at java.base/sun.net.NetworkClient.doConnect(Unknown Source) ~[na:na]
+gateway  | 	at java.base/sun.net.www.http.HttpClient.openServer(Unknown Source) ~[na:na]
+gateway  | 	at java.base/sun.net.www.http.HttpClient.openServer(Unknown Source) ~[na:na]
+gateway  | 	at java.base/sun.net.www.http.HttpClient.<init>(Unknown Source) ~[na:na]
+gateway  | 	at java.base/sun.net.www.http.HttpClient.New(Unknown Source) ~[na:na]
+gateway  | 	at java.base/sun.net.www.http.HttpClient.New(Unknown Source) ~[na:na]
+gateway  | 	at java.base/sun.net.www.protocol.http.HttpURLConnection.getNewHttpClient(Unknown Source) ~[na:na]
+gateway  | 	at java.base/sun.net.www.protocol.http.HttpURLConnection.plainConnect0(Unknown Source) ~[na:na]
+gateway  | 	at java.base/sun.net.www.protocol.http.HttpURLConnection.plainConnect(Unknown Source) ~[na:na]
+gateway  | 	at java.base/sun.net.www.protocol.http.HttpURLConnection.connect(Unknown Source) ~[na:na]
+gateway  | 	at org.springframework.http.client.SimpleClientHttpRequest.executeInternal(SimpleClientHttpRequest.java:80) ~[spring-web-7.1.0.jar!/:7.1.0]
+gateway  | 	at org.springframework.http.client.AbstractStreamingClientHttpRequest.executeInternal(AbstractStreamingClientHttpRequest.java:87) ~[spring-web-7.1.0.jar!/:7.1.0]
+gateway  | 	at org.springframework.http.client.AbstractClientHttpRequest.execute(AbstractClientHttpRequest.java:80) ~[spring-web-7.1.0.jar!/:7.1.0]
+gateway  | 	at org.springframework.web.client.RestTemplate.doExecute(RestTemplate.java:757) ~[spring-web-7.1.0.jar!/:7.1.0]
+gateway  | 	... 40 common frames omitted
+gateway  | 

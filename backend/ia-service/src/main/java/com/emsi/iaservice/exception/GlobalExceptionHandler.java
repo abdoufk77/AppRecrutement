@@ -51,6 +51,12 @@ public class GlobalExceptionHandler {
 
     // ---- Appels OpenFeign vers les autres services ----
 
+    /** Repli strict de la résilience : service distant indisponible (circuit ouvert, délai dépassé, 503). */
+    @ExceptionHandler(ServiceExterneIndisponibleException.class)
+    public ResponseEntity<ProblemDetail> serviceExterneIndisponible(ServiceExterneIndisponibleException ex) {
+        return reponse(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+    }
+
     /** Le service distant répond 404 : la ressource référencée n'existe pas. */
     @ExceptionHandler(FeignException.NotFound.class)
     public ResponseEntity<ProblemDetail> externeIntrouvable(FeignException.NotFound ex) {

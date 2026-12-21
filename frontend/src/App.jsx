@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
-import { CircleCheck } from 'lucide-react';
+import { CircleAlert, CircleCheck, LoaderCircle } from 'lucide-react';
 import { useStore } from './context/StoreContext';
 import { LayoutEspace, RouteProtegee } from './components/Layouts';
 import Accueil from './pages/public/Accueil';
@@ -11,6 +11,7 @@ import Inscription from './pages/public/Inscription';
 import MotDePasseOublie from './pages/public/MotDePasseOublie';
 import PageSimple from './pages/public/PageSimple';
 import TableauDeBordCandidat from './pages/candidat/TableauDeBord';
+import { EspacePublic } from './components/LayoutPublic';
 import Offres from './pages/candidat/Offres';
 import DetailOffre from './pages/candidat/DetailOffre';
 import Postuler from './pages/candidat/Postuler';
@@ -37,7 +38,8 @@ import Parametres from './pages/commun/Parametres';
 function DefilementHaut() {
   const { pathname, hash } = useLocation();
   useEffect(() => {
-    if (hash) document.querySelector(hash)?.scrollIntoView();
+    // Ancre simple uniquement : le retour de Keycloak place « #state=…&code=… » dans l'URL (sélecteur invalide)
+    if (/^#[\w-]+$/.test(hash)) document.getElementById(hash.slice(1))?.scrollIntoView();
     else window.scrollTo({ top: 0, behavior: 'instant' });
   }, [pathname, hash]);
   return null;
@@ -49,7 +51,9 @@ function Toast() {
     <div aria-live="polite" className="fixed bottom-4 right-4 left-4 sm:left-auto z-50 pointer-events-none">
       {toast && (
         <p key={toast.id} className="flex items-center gap-2 px-4 py-3 rounded border border-outline bg-surface shadow-md text-label-md text-on-surface animate-entree">
-          <CircleCheck className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
+          {toast.erreur
+            ? <CircleAlert className="w-4 h-4 text-error shrink-0" aria-hidden="true" />
+            : <CircleCheck className="w-4 h-4 text-success shrink-0" aria-hidden="true" />}
           {toast.texte}
         </p>
       )}
@@ -57,7 +61,33 @@ function Toast() {
   );
 }
 
+function Chargement() {
+  const { erreurChargement, recharger, deconnexion } = useStore();
+  return (
+    <main className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center">
+      {erreurChargement ? (
+        <>
+          <CircleAlert className="w-8 h-8 text-error" aria-hidden="true" />
+          <h1 className="text-title-lg text-on-surface">Impossible de joindre le serveur</h1>
+          <p className="text-body-md text-text-secondary max-w-md">{erreurChargement}</p>
+          <div className="flex gap-3">
+            <button type="button" onClick={recharger} className="px-4 py-2 rounded bg-primary text-on-primary text-label-md">Réessayer</button>
+            <button type="button" onClick={deconnexion} className="px-4 py-2 rounded border border-outline-strong text-label-md">Se déconnecter</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <LoaderCircle className="w-8 h-8 text-primary animate-spin" aria-hidden="true" />
+          <p className="text-body-md text-text-secondary" role="status">Chargement des données…</p>
+        </>
+      )}
+    </main>
+  );
+}
+
 export default function App() {
+  const { pret } = useStore();
+  if (!pret) return <Chargement />;
   return (
     <>
       <DefilementHaut />
@@ -70,6 +100,13 @@ export default function App() {
         <Route path="/contact" element={<Contact />} />
         <Route path="/conditions" element={<PageSimple titre="Conditions d'utilisation" />} />
         <Route path="/confidentialite" element={<PageSimple titre="Politique de confidentialité" />} />
+
+        {/* Consultation libre : offres et événements ne demandent pas de connexion (postuler, s'inscrire, oui) */}
+        <Route element={<EspacePublic />}>
+          <Route path="/offres" element={<Offres />} />
+          <Route path="/offres/:id" element={<DetailOffre />} />
+          <Route path="/evenements" element={<Evenements />} />
+        </Route>
 
         <Route element={<RouteProtegee />}>
           <Route element={<LayoutEspace />}>

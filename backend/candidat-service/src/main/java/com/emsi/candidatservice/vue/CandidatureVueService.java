@@ -7,7 +7,7 @@ import com.emsi.candidatservice.entity.Candidature;
 import com.emsi.candidatservice.enums.StatutCandidature;
 import com.emsi.candidatservice.exception.ResourceNotFoundException;
 import com.emsi.candidatservice.feignclient.FichierDto;
-import com.emsi.candidatservice.feignclient.FichierRequest;
+import com.emsi.candidatservice.feignclient.ResilientFichiers;
 import com.emsi.contratevent.candidat.CandidatureAnnuleeEvent;
 import com.emsi.contratevent.candidat.CandidatureConfirmeeEvent;
 import com.emsi.contratevent.candidat.StatutModifieEvent;
@@ -15,9 +15,13 @@ import com.emsi.contratevent.commun.CandidaturePayload;
 import com.emsi.contratevent.ia.AnalyseTermineeEvent;
 import com.emsi.contratevent.offre.OffreValideeEvent;
 import feign.FeignException;
+import io.github.resilience4j.ratelimiter.RequestNotPermitted;
+import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import jakarta.persistence.criteria.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -41,11 +45,11 @@ public class CandidatureVueService {
     private static final Logger log = LoggerFactory.getLogger(CandidatureVueService.class);
 
     private final CandidatureVueRepository repository;
-    private final FichierRequest fichierRequest;
+    private final ResilientFichiers fichiers;
 
-    public CandidatureVueService(CandidatureVueRepository repository, FichierRequest fichierRequest) {
+    public CandidatureVueService(CandidatureVueRepository repository, ResilientFichiers fichiers) {
         this.repository = repository;
-        this.fichierRequest = fichierRequest;
+        this.fichiers = fichiers;
     }
 
     // ------------------------------------------------------------------ côté commande : double écriture
@@ -114,6 +118,8 @@ public class CandidatureVueService {
 
     // ------------------------------------------------------------------ côté requête
 
+    /** Consultation enrichie (appel Feign vers stockage-service) : débit limité, repli sans enrichissement. */
+    @RateLimiter(name = "consultation", fallbackMethod = "detailLimite")
     public CandidatureDetailResponse detail(UUID id) {
         CandidatureVue vue = repository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Candidature introuvable : " + id));
@@ -121,9 +127,24 @@ public class CandidatureVueService {
         return versReponse(vue, cv);
     }
 
-    public List<CandidatureDetailResponse> lister(UUID candidatId, UUID offreId, StatutCandidature statut) {
+    /** Quota atteint : données locales seules, sans appel Feign (mode dégradé). */
+    public CandidatureDetailResponse detailLimite(UUID id, RequestNotPermitted cause) {
+        CandidatureVue vue = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Candidature introuvable : " + id));
+        return versReponse(vue, null);
+    }
+
+    public List<UUID> idsDuRecruteur(UUID recruteurId) {
+        return repository.idsDuRecruteur(recruteurId);
+    }
+
+    public Page<CandidatureDetailResponse> lister(UUID candidatId, UUID offreId, StatutCandidature statut,
+                                                  UUID recruteurId, Pageable pageable) {
         Specification<CandidatureVue> filtres = (root, query, cb) -> {
             List<Predicate> predicats = new ArrayList<>();
+            if (recruteurId != null) {
+                predicats.add(cb.equal(root.get("recruteurId"), recruteurId));
+            }
             if (candidatId != null) {
                 predicats.add(cb.equal(root.get("candidatId"), candidatId));
             }
@@ -135,8 +156,7 @@ public class CandidatureVueService {
             }
             return cb.and(predicats.toArray(new Predicate[0]));
         };
-        return repository.findAll(filtres, Sort.by(Sort.Direction.DESC, "dateCandidature"))
-                .stream().map(v -> versReponse(v, null)).toList();
+        return repository.findAll(filtres, pageable).map(v -> versReponse(v, null));
     }
 
     /** Lecture tolérante : si stockage-service est indisponible, la candidature s'affiche sans nom de fichier. */
@@ -145,7 +165,7 @@ public class CandidatureVueService {
             return null;
         }
         try {
-            return fichierRequest.getFichierById(cvId);
+            return fichiers.getFichierByIdTolerant(cvId);
         } catch (FeignException e) {
             log.warn("Informations du CV {} indisponibles (stockage-service) : {}", cvId, e.getMessage());
             return null;

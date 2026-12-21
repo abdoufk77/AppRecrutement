@@ -17,4 +17,7 @@ public interface CandidatureVueRepository
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select v from CandidatureVue v where v.id = :id")
     Optional<CandidatureVue> verrouiller(@Param("id") UUID id);
+
+    @Query("select v.id from CandidatureVue v where v.recruteurId = :recruteurId")
+    java.util.List<UUID> idsDuRecruteur(@Param("recruteurId") UUID recruteurId);
 }

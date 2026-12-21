@@ -83,7 +83,7 @@ export default function DetailCandidature() {
             <span className="flex items-center gap-2 text-label-md text-on-surface min-w-0">
               <FileText className="w-4 h-4 text-primary shrink-0" aria-hidden="true" /><span className="break-all">{c.cv}</span>
             </span>
-            <Bouton variante="secondaire" taille="sm" icone={Download} onClick={() => telechargerCv(candidat, profil, c.cv)}>Télécharger</Bouton>
+            <Bouton variante="secondaire" taille="sm" icone={Download} onClick={() => telechargerCv(candidat, profil, c.cv, c.cvId)}>Télécharger</Bouton>
           </div>
           <div className="p-6 bg-background min-h-[520px]"><ApercuCv candidat={candidat} profil={profil} /></div>
         </Carte>
@@ -94,7 +94,7 @@ export default function DetailCandidature() {
           titre={titres[nouveau] ?? 'Confirmer le changement de statut'}
           danger={nouveau === 'Refusée'}
           onFermer={() => setNouveau(null)}
-          onConfirmer={() => { changerStatut(id, nouveau); notifier(`Statut mis à jour : ${nouveau}`); }}
+          onConfirmer={async () => { if (await changerStatut(id, nouveau)) notifier(`Statut mis à jour : ${nouveau}`); }}
         >
           Voulez-vous vraiment passer la candidature de {nom} au statut « {nouveau} » ? Une notification lui sera envoyée.
         </Confirmation>

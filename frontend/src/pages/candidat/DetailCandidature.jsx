@@ -12,11 +12,13 @@ const suite = (statut, entreprise) =>
     Présélectionnée: `L'équipe de recrutement de ${entreprise} vous contactera prochainement par e-mail pour planifier votre entretien.`,
     Acceptée: `L'équipe de recrutement de ${entreprise} vous contactera pour la suite.`,
     Refusée: "Votre profil n'a pas été retenu. D'autres offres correspondent peut-être à vos compétences.",
+    Annulée: 'Cette candidature est annulée : elle a été retirée, ou l\'offre n\'est plus disponible.',
+    'En attente': "L'offre est en cours de validation. Le statut sera actualisé automatiquement dans quelques secondes.",
   })[statut] ?? 'Votre dossier est en cours de traitement. Vous serez averti de chaque changement de statut.';
 
 export default function DetailCandidature() {
   const { id } = useParams();
-  const { mesCandidatures, offreDe } = useCandidat();
+  const { mesCandidatures, offreDe, annulerCandidature } = useCandidat();
   const candidature = mesCandidatures.find((c) => c.id === id);
   if (!candidature) return <Introuvable titre="Détail de la candidature" retour="/candidat/candidatures" label="Retour à mes candidatures" />;
   const offre = offreDe(candidature.offreId);
@@ -63,6 +65,9 @@ export default function DetailCandidature() {
           <h3 className="text-title-md text-on-surface">Dernière mise à jour</h3>
           <Alerte icone={Info} titre={`Candidature ${statut.toLowerCase()}`}>{suite(statut, offre.entreprise)}</Alerte>
           <Bouton to={`/candidat/offres/${offre.id}`} variante="secondaire">Consulter l'offre d'origine</Bouton>
+          {!['Acceptée', 'Refusée', 'Annulée'].includes(statut) && (
+            <Bouton variante="danger" onClick={() => annulerCandidature(candidature.id)}>Retirer ma candidature</Bouton>
+          )}
         </Carte>
       </div>
     </Page>

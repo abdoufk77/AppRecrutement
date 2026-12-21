@@ -6,6 +6,7 @@ import com.emsi.offreservice.entity.Evenement;
 import com.emsi.offreservice.enums.TypeEvenement;
 import com.emsi.offreservice.exception.ResourceNotFoundException;
 import com.emsi.offreservice.repository.EvenementRepository;
+import com.emsi.offreservice.repository.InscriptionEvenementRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,8 +20,12 @@ public class EvenementService {
 
     private final EvenementRepository repository;
 
-    public EvenementService(EvenementRepository repository) {
+    private final InscriptionEvenementRepository inscriptions;
+
+    public EvenementService(EvenementRepository repository,
+                            InscriptionEvenementRepository inscriptions) {
         this.repository = repository;
+        this.inscriptions = inscriptions;
     }
 
     @Transactional
@@ -67,7 +72,9 @@ public class EvenementService {
 
     @Transactional
     public void supprimer(UUID id) {
-        repository.delete(chercher(id));
+        Evenement evenement = chercher(id);
+        inscriptions.deleteByEvenementId(id);
+        repository.delete(evenement);
     }
 
     private Evenement chercher(UUID id) {

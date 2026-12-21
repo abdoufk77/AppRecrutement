@@ -9,6 +9,8 @@ import com.emsi.offreservice.enums.TypeContrat;
 import com.emsi.offreservice.service.OffreService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import com.emsi.offreservice.pagination.Pagination;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -43,15 +45,18 @@ public class OffreController {
     }
 
     @GetMapping
-    public List<OffreResponse> lister(
+    public ResponseEntity<List<OffreResponse>> lister(
             @RequestParam(name = "statut", required = false) StatutOffre statut,
             @RequestParam(name = "recruteurId", required = false) UUID recruteurId,
             @RequestParam(name = "ville", required = false) String ville,
             @RequestParam(name = "typeContrat", required = false) TypeContrat typeContrat,
             @RequestParam(name = "domaine", required = false) String domaine,
             @RequestParam(name = "ouvertes", required = false) Boolean ouvertes,
-            @RequestParam(name = "q", required = false) String q) {
-        return service.lister(statut, recruteurId, ville, typeContrat, domaine, ouvertes, q);
+            @RequestParam(name = "q", required = false) String q,
+            @RequestParam(name = "page", required = false) Integer page,
+            @RequestParam(name = "taille", required = false) Integer taille) {
+        return Pagination.reponse(service.lister(statut, recruteurId, ville, typeContrat, domaine, ouvertes, q,
+                Pagination.de(page, taille, Sort.by(Sort.Direction.DESC, "datePublication").and(Sort.by("id")))));
     }
 
     @GetMapping("/{id}")

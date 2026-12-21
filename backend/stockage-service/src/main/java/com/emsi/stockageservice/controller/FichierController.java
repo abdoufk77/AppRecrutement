@@ -5,6 +5,8 @@ import com.emsi.stockageservice.dto.FichierResponse;
 import com.emsi.stockageservice.enums.TypeFichier;
 import com.emsi.stockageservice.service.FichierService;
 import org.springframework.http.ContentDisposition;
+import com.emsi.stockageservice.pagination.Pagination;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -42,8 +44,11 @@ public class FichierController {
     }
 
     @GetMapping
-    public List<FichierResponse> lister(@RequestParam(name = "type", required = false) TypeFichier type) {
-        return service.lister(type);
+    public ResponseEntity<List<FichierResponse>> lister(@RequestParam(name = "type", required = false) TypeFichier type,
+                                                        @RequestParam(name = "page", required = false) Integer page,
+                                                        @RequestParam(name = "taille", required = false) Integer taille) {
+        return Pagination.reponse(service.lister(type,
+                Pagination.de(page, taille, Sort.by(Sort.Direction.DESC, "dateUpload").and(Sort.by("id")))));
     }
 
     @GetMapping("/{id}")
@@ -59,6 +64,17 @@ public class FichierController {
                 .contentLength(contenu.donnees().length)
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
                         .filename(contenu.nomFichier(), StandardCharsets.UTF_8).build().toString())
+                .body(contenu.donnees());
+    }
+
+    /** Photo de profil d'un utilisateur, désignée par son identifiant Keycloak. */
+    @GetMapping("/photo/{proprietaire}")
+    public ResponseEntity<byte[]> photo(@PathVariable("proprietaire") String proprietaire) {
+        FichierContenu contenu = service.telechargerPhoto(proprietaire);
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(contenu.contentType()))
+                .contentLength(contenu.donnees().length)
+                .header(HttpHeaders.CACHE_CONTROL, "private, max-age=60")
                 .body(contenu.donnees());
     }
 

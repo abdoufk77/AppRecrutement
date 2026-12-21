@@ -12,9 +12,10 @@ import com.emsi.candidatservice.exception.ConflictException;
 import com.emsi.candidatservice.exception.RequeteInvalideException;
 import com.emsi.candidatservice.exception.ResourceNotFoundException;
 import com.emsi.candidatservice.feignclient.FichierDto;
-import com.emsi.candidatservice.feignclient.FichierRequest;
+import com.emsi.candidatservice.feignclient.ResilientFichiers;
 import com.emsi.candidatservice.repository.CandidatRepository;
 import com.emsi.candidatservice.repository.CandidatureRepository;
+import com.emsi.candidatservice.security.Identite;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,13 +29,13 @@ public class CandidatService {
 
     private final CandidatRepository repository;
     private final CandidatureRepository candidatureRepository;
-    private final FichierRequest fichierRequest;
+    private final ResilientFichiers fichiers;
 
     public CandidatService(CandidatRepository repository, CandidatureRepository candidatureRepository,
-                           FichierRequest fichierRequest) {
+                           ResilientFichiers fichiers) {
         this.repository = repository;
         this.candidatureRepository = candidatureRepository;
-        this.fichierRequest = fichierRequest;
+        this.fichiers = fichiers;
     }
 
     @Transactional
@@ -51,9 +52,14 @@ public class CandidatService {
         return CandidatResponse.from(repository.save(candidat));
     }
 
-    public List<CandidatResponse> lister(Boolean actif) {
-        List<Candidat> candidats = (actif == null) ? repository.findAll() : repository.findByActif(actif);
-        return candidats.stream().map(CandidatResponse::from).toList();
+    public org.springframework.data.domain.Page<CandidatResponse> lister(Boolean actif, org.springframework.data.domain.Pageable pageable) {
+        return ((actif == null) ? repository.findAll(pageable) : repository.findByActif(actif, pageable))
+                .map(CandidatResponse::from);
+    }
+
+    /** Profil du seul compte indiqué (liste vide s'il n'a pas encore de profil). */
+    public List<CandidatResponse> listerSeulement(String keycloakId) {
+        return repository.findByKeycloakId(keycloakId).map(CandidatResponse::from).stream().toList();
     }
 
     public CandidatResponse trouver(UUID id) {
@@ -102,7 +108,7 @@ public class CandidatService {
     public CandidatResponse definirCv(UUID id, CvRequest request) {
         Candidat candidat = chercher(id);
         // Le fichier doit exister dans stockage-service et être de type CV (appel OpenFeign)
-        FichierDto fichier = fichierRequest.getFichierById(request.cvId());
+        FichierDto fichier = fichiers.getFichierByIdStrict(request.cvId());
         if (!"CV".equals(fichier.type())) {
             throw new RequeteInvalideException("Le fichier indiqué n'est pas un CV");
         }
@@ -140,5 +146,27 @@ public class CandidatService {
 
     private String normaliser(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * Profil de l'utilisateur connecté. Au premier passage d'un compte Keycloak (inscription),
+     * le profil candidat est créé automatiquement à partir des informations du jeton.
+     */
+    @Transactional
+    public CandidatResponse moi(Identite identite) {
+        var existant = repository.findByKeycloakId(identite.id());
+        if (existant.isPresent()) {
+            return CandidatResponse.from(existant.get());
+        }
+        String email = normaliser(identite.email());
+        var parEmail = repository.findByEmail(email);
+        if (parEmail.isPresent()) {
+            parEmail.get().setKeycloakId(identite.id());
+            return CandidatResponse.from(parEmail.get());
+        }
+        String prenom = identite.prenom().isBlank() ? "Candidat" : identite.prenom().trim();
+        String nom = identite.nom().isBlank() ? "-" : identite.nom().trim();
+        Candidat cree = new Candidat(identite.id(), nom, prenom, email, null);
+        return CandidatResponse.from(repository.save(cree));
     }
 }

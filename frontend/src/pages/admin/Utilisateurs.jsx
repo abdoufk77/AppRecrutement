@@ -15,9 +15,8 @@ export default function Utilisateurs() {
   const [aSupprimer, setASupprimer] = useState(null);
   const lignes = utilisateurs.filter((u) => (!role || u.role === role) && correspond(q, nomComplet(u), u.email));
 
-  const basculer = (u) => {
-    modifierUtilisateur(u.id, { actif: !u.actif });
-    notifier(u.actif ? 'Compte désactivé' : 'Compte activé');
+  const basculer = async (u) => {
+    if (await modifierUtilisateur(u.id, { actif: !u.actif })) notifier(u.actif ? 'Compte désactivé' : 'Compte activé');
   };
 
   return (
@@ -57,7 +56,7 @@ export default function Utilisateurs() {
       />
       {edition && <ModaleUtilisateur compte={edition.compte} onFermer={() => setEdition(null)} />}
       {aSupprimer && (
-        <Confirmation danger titre="Supprimer ce compte ?" onFermer={() => setASupprimer(null)} onConfirmer={() => { supprimerUtilisateur(aSupprimer.id); notifier('Compte supprimé'); }}>
+        <Confirmation danger titre="Supprimer ce compte ?" onFermer={() => setASupprimer(null)} onConfirmer={async () => { if (await supprimerUtilisateur(aSupprimer.id)) notifier('Compte supprimé'); }}>
           Cette action révoquera définitivement l'accès Keycloak de {nomComplet(aSupprimer)} et supprimera ses candidatures.
         </Confirmation>
       )}

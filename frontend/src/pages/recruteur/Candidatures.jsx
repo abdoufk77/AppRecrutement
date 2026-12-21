@@ -47,7 +47,7 @@ export default function Candidatures() {
         colonnes={[
           { titre: 'Candidat', classe: 'text-on-surface', rendu: (c) => nomComplet(utilisateurDe(c.candidatId)) },
           { titre: 'Formation', classe: 'text-body-sm text-text-secondary', rendu: (c) => profilDe(c.candidatId).formations[0]?.titre ?? 'Non renseignée' },
-          { titre: 'Offre', rendu: (c) => offreDe(c.offreId).titre },
+          { titre: 'Offre', rendu: (c) => offreDe(c.offreId)?.titre ?? '—' },
           { titre: 'Soumission', classe: 'text-text-muted tabular-nums', rendu: (c) => formatDate(c.date) },
           { titre: 'Score IA', rendu: (c) => <Score analyse={c.analyse} /> },
           { titre: 'Statut', rendu: (c) => <Badge>{c.statut}</Badge> },

@@ -7,14 +7,17 @@ import '@fontsource/inter/600.css';
 import '@fontsource/inter/700.css';
 import './index.css';
 import App from './App';
+import ErreurBoundary from './components/ErreurBoundary';
 import { StoreProvider } from './context/StoreContext';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <StoreProvider>
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
-    </StoreProvider>
+    <ErreurBoundary>
+      <StoreProvider>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </StoreProvider>
+    </ErreurBoundary>
   </StrictMode>,
 );

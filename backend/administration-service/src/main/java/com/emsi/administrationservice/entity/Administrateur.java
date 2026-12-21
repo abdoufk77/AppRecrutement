@@ -7,6 +7,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
+import java.time.Instant;
+
 import java.util.UUID;
 
 @Entity
@@ -35,6 +37,10 @@ public class Administrateur {
     @Column(nullable = false)
     private boolean actif = true;
 
+    /** Date de création du profil (null pour les profils créés avant l'ajout de cette colonne). */
+    @Column(name = "date_inscription")
+    private Instant dateInscription = Instant.now();
+
     protected Administrateur() {
         // requis par JPA
     }
@@ -50,6 +56,7 @@ public class Administrateur {
     public UUID getId() { return id; }
 
     public String getKeycloakId() { return keycloakId; }
+    public void setKeycloakId(String keycloakId) { this.keycloakId = keycloakId; }
 
     public String getNom() { return nom; }
     public void setNom(String nom) { this.nom = nom; }
@@ -63,6 +70,7 @@ public class Administrateur {
     public String getTelephone() { return telephone; }
     public void setTelephone(String telephone) { this.telephone = telephone; }
 
+    public Instant getDateInscription() { return dateInscription; }
     public boolean isActif() { return actif; }
     public void setActif(boolean actif) { this.actif = actif; }
 }

@@ -10,7 +10,7 @@ const PREFERENCES = [
 ];
 
 export default function Parametres() {
-  const { utilisateur, utilisateurs, profilDe, modifierUtilisateur, majProfil, deconnexion, notifier } = useStore();
+  const { utilisateur, utilisateurs, profilDe, modifierUtilisateur, majProfil, deconnexion, gererCompte, notifier } = useStore();
   const [erreurs, setErreurs] = useState({});
   const { preferences } = profilDe(utilisateur.id);
 
@@ -24,17 +24,6 @@ export default function Parametres() {
     notifier('Informations enregistrées');
   };
 
-  // À relier à Keycloak : aucun mot de passe n'est enregistré dans cette démonstration.
-  const changerMotDePasse = (e) => {
-    e.preventDefault();
-    const { nouveau, confirmation } = lireFormulaire(e.currentTarget);
-    const different = nouveau !== confirmation;
-    setErreurs({ mdp: different ? 'Les mots de passe ne correspondent pas.' : null });
-    if (different) return;
-    e.currentTarget.reset();
-    notifier('Démonstration : mot de passe non enregistré');
-  };
-
   return (
     <Page titre="Paramètres" largeur="4xl">
       <Carte className="p-6 flex flex-col gap-5">
@@ -42,7 +31,7 @@ export default function Parametres() {
         <form onSubmit={enregistrer} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Champ label="Prénom"><Saisie name="prenom" required defaultValue={utilisateur.prenom} /></Champ>
           <Champ label="Nom"><Saisie name="nom" required defaultValue={utilisateur.nom} /></Champ>
-          <Champ label="Adresse e-mail" erreur={erreurs.email} className="sm:col-span-2"><Saisie type="email" name="email" required defaultValue={utilisateur.email} /></Champ>
+          <Champ label="Adresse e-mail" erreur={erreurs.email} className="sm:col-span-2"><Saisie type="email" name="email" readOnly defaultValue={utilisateur.email} title="L'adresse e-mail est celle de votre compte Keycloak" /></Champ>
           <div className="sm:col-span-2 flex justify-end"><Bouton type="submit">Enregistrer</Bouton></div>
         </form>
       </Carte>
@@ -50,14 +39,9 @@ export default function Parametres() {
       <Carte className="p-6 flex flex-col gap-5">
         <div>
           <h2 className="text-title-lg text-on-surface">Sécurité et mot de passe</h2>
-          <p className="text-body-sm text-text-secondary">Mettez à jour votre mot de passe Keycloak.</p>
+          <p className="text-body-sm text-text-secondary">Votre mot de passe est géré par Keycloak.</p>
         </div>
-        <form onSubmit={changerMotDePasse} className="flex flex-col gap-4 max-w-md">
-          <Champ label="Mot de passe actuel"><Saisie type="password" name="actuel" required autoComplete="current-password" placeholder="••••••••" /></Champ>
-          <Champ label="Nouveau mot de passe"><Saisie type="password" name="nouveau" required minLength={8} autoComplete="new-password" placeholder="Minimum 8 caractères" /></Champ>
-          <Champ label="Confirmer le nouveau mot de passe" erreur={erreurs.mdp}><Saisie type="password" name="confirmation" required autoComplete="new-password" placeholder="Répétez le mot de passe" /></Champ>
-          <div><Bouton type="submit" variante="secondaire">Mettre à jour le mot de passe</Bouton></div>
-        </form>
+        <div><Bouton variante="secondaire" onClick={gererCompte}>Gérer mon compte et mon mot de passe</Bouton></div>
       </Carte>
 
       {utilisateur.role === 'candidat' && (

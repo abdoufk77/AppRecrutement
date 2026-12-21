@@ -1,0 +1,2 @@
+NAME            IMAGE                          COMMAND               SERVICE         CREATED          STATUS                   PORTS
+config-server   apprecrutement-config-server   "java -jar app.jar"   config-server   21 minutes ago   Up 4 minutes (healthy)   0.0.0.0:8888->8888/tcp, [::]:8888->8888/tcp

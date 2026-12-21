@@ -11,7 +11,11 @@ public interface RecruteurRepository extends JpaRepository<Recruteur, UUID> {
 
     Optional<Recruteur> findByKeycloakId(String keycloakId);
 
+    Optional<Recruteur> findByEmail(String email);
+
     List<Recruteur> findByActif(boolean actif);
+
+    org.springframework.data.domain.Page<Recruteur> findByActif(boolean actif, org.springframework.data.domain.Pageable pageable);
 
     boolean existsByKeycloakId(String keycloakId);
 

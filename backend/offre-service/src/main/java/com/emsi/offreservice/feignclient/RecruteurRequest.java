@@ -11,4 +11,7 @@ public interface RecruteurRequest {
 
     @GetMapping("/api/recruteurs/{id}")
     RecruteurDto getRecruteurById(@PathVariable("id") UUID id);
+
+    @GetMapping("/api/recruteurs/keycloak/{keycloakId}")
+    RecruteurDto getRecruteurParKeycloak(@PathVariable("keycloakId") String keycloakId);
 }

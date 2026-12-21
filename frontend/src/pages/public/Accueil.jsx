@@ -22,7 +22,7 @@ export default function Accueil() {
     e.preventDefault();
     const { q, ville } = lireFormulaire(e.currentTarget);
     const params = new URLSearchParams(Object.entries({ q, ville }).filter(([, v]) => v));
-    navigate(`/candidat/offres${params.size ? `?${params}` : ''}`);
+    navigate(`/offres${params.size ? `?${params}` : ''}`);
   };
 
   return (
@@ -50,7 +50,7 @@ export default function Accueil() {
               <h2 className="text-headline-lg text-on-surface">Offres récentes</h2>
               <p className="text-body-md text-text-secondary">Opportunités de stages PFE et premiers emplois publiées récemment</p>
             </div>
-            <Link to="/candidat/offres" className="inline-flex items-center gap-1.5 text-label-lg text-primary hover:underline">
+            <Link to="/offres" className="inline-flex items-center gap-1.5 text-label-lg text-primary hover:underline">
               Voir toutes les offres <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
           </div>

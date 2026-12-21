@@ -7,6 +7,7 @@ import com.emsi.administrationservice.entity.Administrateur;
 import com.emsi.administrationservice.exception.ConflictException;
 import com.emsi.administrationservice.exception.ResourceNotFoundException;
 import com.emsi.administrationservice.repository.AdministrateurRepository;
+import com.emsi.administrationservice.security.Identite;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -86,5 +87,26 @@ public class AdministrateurService {
 
     private String normaliser(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * Profil de l'utilisateur connecté : retrouvé par identifiant Keycloak, sinon par e-mail (profil créé par un
+     * administrateur, relié au compte), sinon créé à la première connexion.
+     */
+    @Transactional
+    public AdministrateurResponse moi(Identite identite) {
+        var existant = repository.findByKeycloakId(identite.id());
+        if (existant.isPresent()) {
+            return AdministrateurResponse.from(existant.get());
+        }
+        var parEmail = repository.findByEmail(normaliser(identite.email()));
+        if (parEmail.isPresent()) {
+            parEmail.get().setKeycloakId(identite.id());
+            return AdministrateurResponse.from(parEmail.get());
+        }
+        // Compte Keycloak valide (rôle vérifié par la gateway) sans profil : il est créé à partir du jeton.
+        String prenom = identite.prenom().isBlank() ? "Administrateur" : identite.prenom().trim();
+        String nom = identite.nom().isBlank() ? "-" : identite.nom().trim();
+        return AdministrateurResponse.from(repository.save(new Administrateur(identite.id(), nom, prenom, normaliser(identite.email()), null)));
     }
 }

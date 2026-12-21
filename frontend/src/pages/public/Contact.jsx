@@ -13,10 +13,9 @@ export default function Contact() {
   const [envoye, setEnvoye] = useState(false);
   useEffect(() => { document.title = 'Contact — RecruitAI'; }, []);
 
-  const soumettre = (e) => {
+  const soumettre = async (e) => {
     e.preventDefault();
-    envoyerMessage(lireFormulaire(e.currentTarget));
-    setEnvoye(true);
+    if (await envoyerMessage(lireFormulaire(e.currentTarget))) setEnvoye(true);
   };
 
   const coordonnees = [

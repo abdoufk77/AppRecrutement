@@ -52,17 +52,52 @@ services:
     environment:
       EUREKA_URL: http://discovery-server:8761/eureka/
       CONFIG_SERVER_URL: http://config-server:8888
+      KEYCLOAK_ISSUER_URI: http://localhost:8080/realms/recrutement
+      KEYCLOAK_JWK_SET_URI: http://keycloak:8080/realms/recrutement/protocol/openid-connect/certs
+      # Mêmes valeurs passées directement à Spring : le gateway fonctionne même si config-repo n'a pas encore été poussé
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8080/realms/recrutement
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/recrutement/protocol/openid-connect/certs
     depends_on:
       discovery-server:
         condition: service_healthy
       config-server:
         condition: service_healthy
+      keycloak:
+        condition: service_started
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:8889/actuator/health"]
       interval: 10s
       timeout: 5s
       retries: 10
       start_period: 40s
+    networks:
+      - recrutement-net
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: keycloak
+    command: ["start-dev", "--import-realm"]
+    environment:
+      # Base PostgreSQL (comme les autres services) au lieu de la base H2 de développement
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak_db
+      KC_DB_USERNAME: keycloak_user
+      KC_DB_PASSWORD: keycloak_pass
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
+      # URL publique (celle du navigateur) : c'est elle qui figure dans le claim "iss" des jetons.
+      KC_HOSTNAME: http://localhost:8080
+      # Les conteneurs peuvent joindre Keycloak par http://keycloak:8080 (récupération des clés).
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./docker/keycloak/recrutement-realm.json:/opt/keycloak/data/import/recrutement-realm.json:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
     networks:
       - recrutement-net
 
@@ -142,6 +177,9 @@ services:
     environment:
       EUREKA_URL: http://discovery-server:8761/eureka/
       CONFIG_SERVER_URL: http://config-server:8888
+      KEYCLOAK_ADMIN_URL: http://keycloak:8080
+      KEYCLOAK_REALM: recrutement
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:-admin-secret-dev}
       DB_URL: jdbc:postgresql://postgres:5432/administration_db
       DB_USERNAME: administration_user
       DB_PASSWORD: administration_pass
@@ -209,6 +247,8 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/ai_db
       DB_USERNAME: ia_user
       DB_PASSWORD: ia_pass
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
     depends_on:
       kafka-init:
         condition: service_completed_successfully
@@ -344,6 +384,21 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    networks:
+      - recrutement-net
+
+  # Données de démonstration (offres, événements, profils des comptes démo) : s'exécute une fois puis s'arrête.
+  seed:
+    image: postgres:17-alpine
+    container_name: seed
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./docker/postgres/seed.sh:/seed/seed.sh:ro
+      - ./docker/postgres/seed-demo.sql:/seed/seed-demo.sql:ro
+    entrypoint: ["sh", "/seed/seed.sh"]
+    restart: "no"
     networks:
       - recrutement-net
 

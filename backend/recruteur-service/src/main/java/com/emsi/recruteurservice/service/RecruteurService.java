@@ -7,6 +7,7 @@ import com.emsi.recruteurservice.entity.Recruteur;
 import com.emsi.recruteurservice.exception.ConflictException;
 import com.emsi.recruteurservice.exception.ResourceNotFoundException;
 import com.emsi.recruteurservice.repository.RecruteurRepository;
+import com.emsi.recruteurservice.security.Identite;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,12 +36,13 @@ public class RecruteurService {
         }
         Recruteur recruteur = new Recruteur(request.keycloakId().trim(), request.nom().trim(),
                 request.prenom().trim(), email, request.telephone());
+        recruteur.setEntreprise(request.entreprise());
         return RecruteurResponse.from(repository.save(recruteur));
     }
 
-    public List<RecruteurResponse> lister(Boolean actif) {
-        List<Recruteur> recruteurs = (actif == null) ? repository.findAll() : repository.findByActif(actif);
-        return recruteurs.stream().map(RecruteurResponse::from).toList();
+    public org.springframework.data.domain.Page<RecruteurResponse> lister(Boolean actif, org.springframework.data.domain.Pageable pageable) {
+        return ((actif == null) ? repository.findAll(pageable) : repository.findByActif(actif, pageable))
+                .map(RecruteurResponse::from);
     }
 
     public RecruteurResponse trouver(UUID id) {
@@ -64,6 +66,7 @@ public class RecruteurService {
         recruteur.setPrenom(request.prenom().trim());
         recruteur.setEmail(email);
         recruteur.setTelephone(request.telephone());
+        recruteur.setEntreprise(request.entreprise());
         return RecruteurResponse.from(recruteur);
     }
 
@@ -86,5 +89,26 @@ public class RecruteurService {
 
     private String normaliser(String email) {
         return email.trim().toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * Profil de l'utilisateur connecté : retrouvé par identifiant Keycloak, sinon par e-mail (profil créé par un
+     * administrateur, relié au compte), sinon créé à la première connexion.
+     */
+    @Transactional
+    public RecruteurResponse moi(Identite identite) {
+        var existant = repository.findByKeycloakId(identite.id());
+        if (existant.isPresent()) {
+            return RecruteurResponse.from(existant.get());
+        }
+        var parEmail = repository.findByEmail(normaliser(identite.email()));
+        if (parEmail.isPresent()) {
+            parEmail.get().setKeycloakId(identite.id());
+            return RecruteurResponse.from(parEmail.get());
+        }
+        // Compte Keycloak valide (rôle vérifié par la gateway) sans profil : il est créé à partir du jeton.
+        String prenom = identite.prenom().isBlank() ? "Recruteur" : identite.prenom().trim();
+        String nom = identite.nom().isBlank() ? "-" : identite.nom().trim();
+        return RecruteurResponse.from(repository.save(new Recruteur(identite.id(), nom, prenom, normaliser(identite.email()), null)));
     }
 }

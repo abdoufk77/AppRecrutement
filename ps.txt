@@ -1,0 +1,18 @@
+NAME                     IMAGE                                   COMMAND                  SERVICE                  CREATED         STATUS                   PORTS
+administration-service   apprecrutement-administration-service   "java -jar app.jar"      administration-service   7 minutes ago   Up 6 minutes (healthy)   0.0.0.0:8083->8083/tcp, [::]:8083->8083/tcp
+candidat-service         apprecrutement-candidat-service         "java -jar app.jar"      candidat-service         7 minutes ago   Up 6 minutes (healthy)   0.0.0.0:8082->8082/tcp, [::]:8082->8082/tcp
+config-server            apprecrutement-config-server            "java -jar app.jar"      config-server            7 minutes ago   Up 7 minutes (healthy)   0.0.0.0:8888->8888/tcp, [::]:8888->8888/tcp
+discovery-server         apprecrutement-discovery-server         "java -jar app.jar"      discovery-server         7 minutes ago   Up 7 minutes (healthy)   0.0.0.0:8761->8761/tcp, [::]:8761->8761/tcp
+frontend                 apprecrutement-frontend                 "/docker-entrypoint.…"   frontend                 7 minutes ago   Up 6 minutes             0.0.0.0:3000->80/tcp, [::]:3000->80/tcp
+gateway                  apprecrutement-gateway                  "java -jar app.jar"      gateway                  7 minutes ago   Up 6 minutes (healthy)   0.0.0.0:8889->8889/tcp, [::]:8889->8889/tcp
+ia-service               apprecrutement-ia-service               "java -jar app.jar"      ia-service               2 hours ago     Up 2 hours (healthy)     0.0.0.0:8095->8085/tcp, [::]:8095->8085/tcp
+kafka                    apache/kafka:3.9.0                      "/__cacert_entrypoin…"   kafka                    7 hours ago     Up 7 hours (healthy)     0.0.0.0:9092->9092/tcp, [::]:9092->9092/tcp
+kafka-ui                 provectuslabs/kafka-ui:v0.7.2           "/bin/sh -c 'java --…"   kafka-ui                 7 hours ago     Up 7 hours               0.0.0.0:8090->8080/tcp, [::]:8090->8080/tcp
+keycloak                 quay.io/keycloak/keycloak:26.0          "/opt/keycloak/bin/k…"   keycloak                 7 hours ago     Up 7 hours               0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
+mailpit                  axllent/mailpit:latest                  "/mailpit"               mailpit                  7 hours ago     Up 7 hours (healthy)     0.0.0.0:1025->1025/tcp, [::]:1025->1025/tcp, 0.0.0.0:8025->8025/tcp, [::]:8025->8025/tcp
+minio                    cgr.dev/chainguard/minio:latest         "/usr/bin/minio serv…"   minio                    7 hours ago     Up 7 hours               0.0.0.0:9000-9001->9000-9001/tcp, [::]:9000-9001->9000-9001/tcp
+notification-service     apprecrutement-notification-service     "java -jar app.jar"      notification-service     7 minutes ago   Up 6 minutes (healthy)   0.0.0.0:8086->8086/tcp, [::]:8086->8086/tcp
+offre-service            apprecrutement-offre-service            "java -jar app.jar"      offre-service            7 minutes ago   Up 6 minutes (healthy)   0.0.0.0:8084->8084/tcp, [::]:8084->8084/tcp
+postgres                 postgres:17-alpine                      "docker-entrypoint.s…"   postgres                 7 hours ago     Up 7 hours (healthy)     0.0.0.0:5434->5432/tcp, [::]:5434->5432/tcp
+recruteur-service        apprecrutement-recruteur-service        "java -jar app.jar"      recruteur-service        7 minutes ago   Up 6 minutes (healthy)   0.0.0.0:8081->8081/tcp, [::]:8081->8081/tcp
+stockage-service         apprecrutement-stockage-service         "java -jar app.jar"      stockage-service         7 minutes ago   Up 6 minutes (healthy)   0.0.0.0:8087->8087/tcp, [::]:8087->8087/tcp

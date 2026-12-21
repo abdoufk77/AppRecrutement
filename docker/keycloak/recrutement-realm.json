@@ -1,0 +1,264 @@
+{
+  "realm": "recrutement",
+  "enabled": true,
+  "displayName": "AppRecrutement",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "rememberMe": true,
+  "sslRequired": "none",
+  "internationalizationEnabled": true,
+  "supportedLocales": [
+    "fr",
+    "en"
+  ],
+  "defaultLocale": "fr",
+  "accessTokenLifespan": 900,
+  "ssoSessionIdleTimeout": 28800,
+  "roles": {
+    "realm": [
+      {
+        "name": "candidat",
+        "description": "Candidat"
+      },
+      {
+        "name": "recruteur",
+        "description": "Recruteur"
+      },
+      {
+        "name": "administrateur",
+        "description": "Administrateur"
+      }
+    ]
+  },
+  "defaultRole": {
+    "name": "default-roles-recrutement",
+    "description": "Rôles par défaut (un compte créé via l'inscription est un candidat)",
+    "composite": true,
+    "composites": {
+      "realm": [
+        "offline_access",
+        "uma_authorization",
+        "candidat"
+      ],
+      "client": {
+        "account": [
+          "view-profile",
+          "manage-account"
+        ]
+      }
+    }
+  },
+  "clients": [
+    {
+      "clientId": "recrutement-frontend",
+      "name": "Frontend React",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://localhost:3000/*",
+        "http://localhost:5173/*"
+      ],
+      "webOrigins": [
+        "http://localhost:3000",
+        "http://localhost:5173"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:3000/*##http://localhost:5173/*"
+      }
+    },
+    {
+      "clientId": "recrutement-cli",
+      "name": "Scripts de démonstration (seed)",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true
+    },
+    {
+      "clientId": "recrutement-admin",
+      "name": "administration-service (API d'administration Keycloak)",
+      "enabled": true,
+      "publicClient": false,
+      "secret": "admin-secret-dev",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "protocol": "openid-connect"
+    }
+  ],
+  "users": [
+    {
+      "id": "demo-karim",
+      "username": "karim.idrissi@recruitai.ma",
+      "email": "karim.idrissi@recruitai.ma",
+      "firstName": "Karim",
+      "lastName": "Idrissi",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "administrateur"
+      ]
+    },
+    {
+      "id": "demo-nadia",
+      "username": "nadia.benali@atlastech.ma",
+      "email": "nadia.benali@atlastech.ma",
+      "firstName": "Nadia",
+      "lastName": "Benali",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "recruteur"
+      ]
+    },
+    {
+      "id": "demo-hicham",
+      "username": "h.berrada@marocdigitallab.ma",
+      "email": "h.berrada@marocdigitallab.ma",
+      "firstName": "Hicham",
+      "lastName": "Berrada",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "recruteur"
+      ]
+    },
+    {
+      "id": "demo-sara",
+      "username": "s.alami@finserve.ma",
+      "email": "s.alami@finserve.ma",
+      "firstName": "Sara",
+      "lastName": "Alami",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "recruteur"
+      ]
+    },
+    {
+      "id": "demo-salma",
+      "username": "salma.bennani@etu.um5.ac.ma",
+      "email": "salma.bennani@etu.um5.ac.ma",
+      "firstName": "Salma",
+      "lastName": "Bennani",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "candidat"
+      ]
+    },
+    {
+      "id": "demo-youssef",
+      "username": "youssef.elamrani@etu.inpt.ac.ma",
+      "email": "youssef.elamrani@etu.inpt.ac.ma",
+      "firstName": "Youssef",
+      "lastName": "El Amrani",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "candidat"
+      ]
+    },
+    {
+      "id": "demo-kenza",
+      "username": "kenza.tazi@etu.emi.ac.ma",
+      "email": "kenza.tazi@etu.emi.ac.ma",
+      "firstName": "Kenza",
+      "lastName": "Tazi",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "candidat"
+      ]
+    },
+    {
+      "id": "demo-omar",
+      "username": "omar.chraibi@etu.ensem.ac.ma",
+      "email": "omar.chraibi@etu.ensem.ac.ma",
+      "firstName": "Omar",
+      "lastName": "Chraibi",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Passw0rd!",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "candidat"
+      ]
+    },
+    {
+      "username": "service-account-recrutement-admin",
+      "enabled": true,
+      "serviceAccountClientId": "recrutement-admin",
+      "clientRoles": {
+        "realm-management": [
+          "manage-users",
+          "view-users",
+          "query-users",
+          "view-realm"
+        ]
+      }
+    }
+  ]
+}

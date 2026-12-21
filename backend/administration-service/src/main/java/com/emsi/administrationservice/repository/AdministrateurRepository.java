@@ -11,6 +11,8 @@ public interface AdministrateurRepository extends JpaRepository<Administrateur, 
 
     Optional<Administrateur> findByKeycloakId(String keycloakId);
 
+    Optional<Administrateur> findByEmail(String email);
+
     List<Administrateur> findByActif(boolean actif);
 
     boolean existsByKeycloakId(String keycloakId);

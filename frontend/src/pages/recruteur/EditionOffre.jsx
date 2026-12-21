@@ -4,16 +4,16 @@ import { Page } from '../../components/Layouts';
 import { FormulaireOffre } from '../../components/offres';
 import { Bouton, FilAriane } from '../../components/ui';
 import { useRecruteur } from '../../context/StoreContext';
-import { isoJour } from '../../lib/format';
 
 const LISTE = '/recruteur/offres';
 
 export function CreerOffre() {
   const { utilisateur, creerOffre, notifier } = useRecruteur();
   const navigate = useNavigate();
-  const enregistrer = (donnees, action) => {
+  const enregistrer = async (donnees, action) => {
     const brouillon = action === 'brouillon';
-    creerOffre({ ...donnees, statut: brouillon ? 'Brouillon' : 'Publiée', publication: brouillon ? null : isoJour() });
+    const ok = await creerOffre({ ...donnees, statut: brouillon ? 'Brouillon' : 'Publiée' });
+    if (!ok) return;
     notifier(brouillon ? 'Brouillon enregistré' : 'Offre publiée');
     navigate(LISTE);
   };
@@ -41,9 +41,10 @@ export function ModifierOffre() {
   const offre = mesOffres.find((o) => o.id === id);
   if (!offre) return <Introuvable titre="Modifier l'offre" retour={LISTE} label="Retour à mes offres" />;
 
-  const enregistrer = (donnees, action) => {
-    const publier = action === 'publier' && { statut: 'Publiée', publication: isoJour() };
-    modifierOffre(id, { ...donnees, ...publier });
+  const enregistrer = async (donnees, action) => {
+    const publier = action === 'publier' && { statut: 'Publiée' };
+    const ok = await modifierOffre(id, { ...donnees, ...publier });
+    if (!ok) return;
     notifier(publier ? 'Offre publiée' : 'Modifications enregistrées');
     navigate(LISTE);
   };

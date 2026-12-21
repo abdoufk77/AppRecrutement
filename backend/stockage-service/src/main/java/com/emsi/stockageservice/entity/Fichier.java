@@ -44,6 +44,10 @@ public class Fichier {
     @Column(name = "date_upload", nullable = false)
     private Instant dateUpload;
 
+    /** Identifiant Keycloak de l'utilisateur qui a déposé le fichier (null pour les fichiers antérieurs). */
+    @Column(name = "proprietaire", length = 100)
+    private String proprietaire;
+
     protected Fichier() {
         // requis par JPA
     }
@@ -67,4 +71,6 @@ public class Fichier {
     public String getContentType() { return contentType; }
     public long getTaille() { return taille; }
     public Instant getDateUpload() { return dateUpload; }
+    public String getProprietaire() { return proprietaire; }
+    public void setProprietaire(String proprietaire) { this.proprietaire = proprietaire; }
 }

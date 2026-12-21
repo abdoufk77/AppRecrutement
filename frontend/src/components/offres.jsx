@@ -3,8 +3,10 @@ import { Calendar, Clock } from 'lucide-react';
 import { Badge, Bouton, Carte, Champ, Etiquettes, lireFormulaire, Saisie, Selection, ZoneTexte } from './ui';
 import { CONTRATS, DOMAINES, NIVEAUX, VILLES } from '../data/constantes';
 import { ajouterJours, formatDate, isoJour } from '../lib/format';
+import { usePrefixeOffres } from '../lib/prefixe';
 
 export function CarteOffre({ offre, compacte = false, postulee = false }) {
+  const prefixe = usePrefixeOffres();
   return (
     <Carte as="article" className="h-full p-5 flex flex-col justify-between gap-4">
       <div className="flex flex-col gap-3">
@@ -13,7 +15,10 @@ export function CarteOffre({ offre, compacte = false, postulee = false }) {
             <h3 className="text-title-md text-on-surface">{offre.titre}</h3>
             <p className="text-body-sm text-text-secondary">{offre.entreprise} • {offre.ville}</p>
           </div>
-          <Badge className="py-1 shrink-0">{offre.contrat}</Badge>
+          <div className="flex flex-col items-end gap-1.5 shrink-0">
+            <Badge className="py-1">{offre.contrat}</Badge>
+            {postulee && <Badge ton="succes" className="py-1">✓ Déjà postulé</Badge>}
+          </div>
         </div>
         {!compacte && (
           <div className="flex flex-wrap items-center gap-4 text-body-sm text-text-muted">
@@ -25,9 +30,9 @@ export function CarteOffre({ offre, compacte = false, postulee = false }) {
       </div>
       <div className="pt-3 border-t border-outline flex items-center justify-between gap-2">
         <span className="text-body-sm text-text-muted tabular-nums">
-          {postulee ? 'Candidature envoyée' : compacte ? `Durée : ${offre.duree}` : `Limite : ${formatDate(offre.limite)}`}
+          {postulee ? 'Vous avez déjà postulé' : compacte ? `Durée : ${offre.duree}` : `Limite : ${formatDate(offre.limite)}`}
         </span>
-        <Bouton to={`/candidat/offres/${offre.id}`}>Voir l'offre</Bouton>
+        <Bouton to={`${prefixe}/offres/${offre.id}`}>Voir l'offre</Bouton>
       </div>
     </Carte>
   );

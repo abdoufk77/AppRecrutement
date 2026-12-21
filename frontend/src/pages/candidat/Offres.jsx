@@ -31,7 +31,10 @@ export default function Offres() {
       (choisies.includes(c) ? choisies.filter((x) => x !== c) : [...choisies, c]).forEach((x) => p.append('competence', x));
     });
 
-  const resultats = offres.filter(
+  // Une candidature annulée ne bloque pas : on peut postuler de nouveau.
+  const deja = new Set(mesCandidatures.filter((c) => c.statut !== 'Annulée').map((c) => c.offreId));
+  const afficherPostulees = filtre('postulees') === '1';
+  const toutes = offres.filter(
     (o) =>
       estOuverte(o) &&
       (!filtre('ville') || o.ville === filtre('ville')) &&
@@ -40,8 +43,10 @@ export default function Offres() {
       choisies.every((c) => o.competences.includes(c)) &&
       correspond(filtre('q'), o.titre, o.entreprise, o.ville, o.domaine, ...o.competences),
   );
+  // Par défaut, les offres déjà postulées sont masquées (un interrupteur permet de les revoir, avec un badge).
+  const resultats = afficherPostulees ? toutes : toutes.filter((o) => !deja.has(o.id));
+  const masquees = toutes.length - resultats.length;
   const pages = Math.max(1, Math.ceil(resultats.length / PAR_PAGE));
-  const deja = new Set(mesCandidatures.map((c) => c.offreId));
 
   return (
     <Page titre="Offres">
@@ -67,9 +72,15 @@ export default function Offres() {
               </button>
             ))}
           </div>
-          <span role="status" className="text-body-sm text-text-muted tabular-nums">
-            {resultats.length} offre{resultats.length > 1 ? 's' : ''} disponible{resultats.length > 1 ? 's' : ''}
-          </span>
+          <div className="flex flex-wrap items-center gap-4">
+            <label className="inline-flex items-center gap-2 text-body-sm text-text-secondary cursor-pointer">
+              <input type="checkbox" checked={afficherPostulees} onChange={(e) => definir('postulees')(e.target.checked ? '1' : '')} />
+              Afficher les offres déjà postulées{!afficherPostulees && masquees > 0 ? ` (${masquees} masquée${masquees > 1 ? 's' : ''})` : ''}
+            </label>
+            <span role="status" className="text-body-sm text-text-muted tabular-nums">
+              {resultats.length} offre{resultats.length > 1 ? 's' : ''} disponible{resultats.length > 1 ? 's' : ''}
+            </span>
+          </div>
         </div>
       </Carte>
 

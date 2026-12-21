@@ -1,5 +1,8 @@
 package com.emsi.stockageservice.service;
 
+import com.emsi.stockageservice.security.Acces;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import com.emsi.stockageservice.dto.FichierContenu;
 import com.emsi.stockageservice.dto.FichierResponse;
 import com.emsi.stockageservice.entity.Fichier;
@@ -49,6 +52,10 @@ public class FichierService {
 
     /** Dépose le contenu dans le stockage objet puis enregistre les métadonnées (avec compensation). */
     public FichierResponse televerser(MultipartFile fichier, TypeFichier type) {
+        Acces acces = Acces.courant();
+        if (type == TypeFichier.PHOTO && !contentTypeImage(fichier)) {
+            throw new RequeteInvalideException("Une photo doit être une image (PNG, JPEG, WEBP ou GIF)");
+        }
         if (fichier == null || fichier.isEmpty()) {
             throw new RequeteInvalideException("Le fichier est vide ou absent");
         }
@@ -68,8 +75,18 @@ public class FichierService {
         }
 
         try {
-            return FichierResponse.from(repository.save(
-                    new Fichier(nom, bucket, cle, type, contentType, fichier.getSize())));
+            Fichier nouveau = new Fichier(nom, bucket, cle, type, contentType, fichier.getSize());
+            nouveau.setProprietaire(acces.id());
+            FichierResponse reponse = FichierResponse.from(repository.save(nouveau));
+            if (type == TypeFichier.PHOTO && acces.id() != null) {
+                // une seule photo de profil par utilisateur : les précédentes sont remplacées
+                for (Fichier ancien : repository.findByProprietaireAndType(acces.id(), TypeFichier.PHOTO)) {
+                    if (!ancien.getId().equals(nouveau.getId())) {
+                        supprimerObjetEtLigne(ancien);
+                    }
+                }
+            }
+            return reponse;
         } catch (RuntimeException e) {
             try {
                 stockage.supprimer(bucket, cle); // évite un objet orphelin
@@ -80,27 +97,74 @@ public class FichierService {
         }
     }
 
-    public List<FichierResponse> lister(TypeFichier type) {
-        List<Fichier> fichiers = (type == null)
-                ? repository.findAllByOrderByDateUploadDesc()
-                : repository.findByTypeOrderByDateUploadDesc(type);
-        return fichiers.stream().map(FichierResponse::from).toList();
+    /** Un utilisateur ne liste que ses fichiers ; l'administrateur et les appels internes voient tout. */
+    public Page<FichierResponse> lister(TypeFichier type, Pageable pageable) {
+        Acces acces = Acces.courant();
+        Page<Fichier> page;
+        if (acces.toutPermis()) {
+            page = type == null ? repository.findAll(pageable) : repository.findByType(type, pageable);
+        } else if (acces.recruteur() && type == TypeFichier.CV) {
+            page = repository.findByType(type, pageable); // les recruteurs consultent les CV des candidats
+        } else if (acces.id() == null) {
+            throw Acces.interdit("Authentification requise");
+        } else {
+            page = type == null ? repository.findByProprietaire(acces.id(), pageable)
+                    : repository.findByProprietaireAndType(acces.id(), type, pageable);
+        }
+        return page.map(FichierResponse::from);
     }
 
     public FichierResponse trouver(UUID id) {
-        return FichierResponse.from(chercher(id));
+        return FichierResponse.from(lisible(chercher(id)));
     }
 
     public FichierContenu telecharger(UUID id) {
-        Fichier f = chercher(id);
+        Fichier f = lisible(chercher(id));
+        byte[] donnees = stockage.lire(f.getBucket(), f.getCleObjet());
+        return new FichierContenu(f.getNomFichier(), f.getContentType(), donnees);
+    }
+
+    /** Photo de profil d'un utilisateur (visible par tout utilisateur connecté). */
+    public FichierContenu telechargerPhoto(String proprietaire) {
+        Acces.courant().exigerConnecte();
+        Fichier f = repository.findFirstByProprietaireAndTypeOrderByDateUploadDesc(proprietaire, TypeFichier.PHOTO)
+                .orElseThrow(() -> new ResourceNotFoundException("Aucune photo pour cet utilisateur"));
         byte[] donnees = stockage.lire(f.getBucket(), f.getCleObjet());
         return new FichierContenu(f.getNomFichier(), f.getContentType(), donnees);
     }
 
     public void supprimer(UUID id) {
         Fichier f = chercher(id);
+        Acces acces = Acces.courant();
+        if (!acces.toutPermis() && (f.getProprietaire() == null || !f.getProprietaire().equals(acces.id()))) {
+            throw Acces.interdit("Ce fichier ne vous appartient pas");
+        }
+        supprimerObjetEtLigne(f);
+    }
+
+    private void supprimerObjetEtLigne(Fichier f) {
         stockage.supprimer(f.getBucket(), f.getCleObjet());
         repository.delete(f);
+    }
+
+    /**
+     * Lecture : propriétaire, administrateur ou appel interne ; les recruteurs peuvent lire les CV et pièces
+     * jointes des candidatures ; les fichiers antérieurs sans propriétaire restent lisibles (compatibilité).
+     */
+    private Fichier lisible(Fichier f) {
+        Acces acces = Acces.courant();
+        if (acces.toutPermis() || f.getProprietaire() == null || f.getProprietaire().equals(acces.id())) {
+            return f;
+        }
+        if (acces.recruteur() && f.getType() != TypeFichier.PHOTO) {
+            return f;
+        }
+        throw Acces.interdit("Ce fichier ne vous appartient pas");
+    }
+
+    private boolean contentTypeImage(MultipartFile fichier) {
+        String ct = fichier == null ? null : fichier.getContentType();
+        return ct != null && (ct.equals("image/png") || ct.equals("image/jpeg") || ct.equals("image/webp") || ct.equals("image/gif"));
     }
 
     private Fichier chercher(UUID id) {

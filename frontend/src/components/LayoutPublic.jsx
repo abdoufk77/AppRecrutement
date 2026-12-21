@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
-import { Building2, ChevronDown, GraduationCap } from 'lucide-react';
+import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Building2, ChevronDown, GraduationCap, ShieldCheck } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { ACCUEIL_ROLE } from '../data/constantes';
 import { useFermetureMenu } from '../lib/useFermetureMenu';
@@ -10,6 +10,7 @@ import { Bouton, IconeFond } from './ui';
 const OPTIONS = [
   { to: '/connexion/candidat', icone: GraduationCap, titre: 'Candidat', texte: 'Postuler et suivre mes candidatures' },
   { to: '/connexion/recruteur', icone: Building2, titre: 'Recruteur', texte: 'Publier des offres et gérer les candidatures' },
+  { to: '/connexion/admin', icone: ShieldCheck, titre: 'Administrateur', texte: 'Gérer les utilisateurs, offres et rôles' },
 ];
 
 function MenuConnexion() {
@@ -51,8 +52,8 @@ export default function LayoutPublic({ children }) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2 sm:gap-4">
           <Logo />
           <nav aria-label="Navigation principale" className="hidden md:flex items-center gap-6">
-            <Link to="/#offres-recentes" className={lienNav}>Offres</Link>
-            <Link to="/candidat/evenements" className={lienNav}>Événements</Link>
+            <NavLink to="/offres" className={lienPage}>Offres</NavLink>
+            <NavLink to="/evenements" className={lienPage}>Événements</NavLink>
             <NavLink to="/a-propos" className={lienPage}>À propos</NavLink>
             <NavLink to="/contact" className={lienPage}>Contact</NavLink>
           </nav>
@@ -84,5 +85,14 @@ export default function LayoutPublic({ children }) {
         </div>
       </footer>
     </div>
+  );
+}
+
+/** Pages publiques (offres, événements) : accessibles sans connexion, dans l'habillage du site. */
+export function EspacePublic() {
+  return (
+    <LayoutPublic>
+      <Outlet context={null} />
+    </LayoutPublic>
   );
 }

@@ -38,7 +38,7 @@ export default function MesOffres() {
                 {o.statut !== 'Brouillon' && <BoutonIcone to={`/recruteur/candidatures?offre=${o.id}`} icone={Eye} label="Voir les candidatures" />}
                 {o.statut !== 'Archivée' && <BoutonIcone to={`/recruteur/offres/${o.id}/modifier`} icone={Pen} label="Modifier l'offre" />}
                 {o.statut === 'Publiée' && (
-                  <BoutonIcone icone={Archive} label="Archiver l'offre" onClick={() => { modifierOffre(o.id, { statut: 'Archivée' }); notifier('Offre archivée'); }} />
+                  <BoutonIcone icone={Archive} label="Archiver l'offre" onClick={async () => { if (await modifierOffre(o.id, { statut: 'Archivée' })) notifier('Offre archivée'); }} />
                 )}
                 <BoutonIcone ton="erreur" icone={Trash2} label="Supprimer l'offre" onClick={() => setASupprimer(o)} />
               </div>
@@ -47,7 +47,7 @@ export default function MesOffres() {
         ]}
       />
       {aSupprimer && (
-        <Confirmation danger titre="Supprimer cette offre ?" action="Confirmer la suppression" onFermer={() => setASupprimer(null)} onConfirmer={() => { supprimerOffre(aSupprimer.id); notifier('Offre supprimée'); }}>
+        <Confirmation danger titre="Supprimer cette offre ?" action="Confirmer la suppression" onFermer={() => setASupprimer(null)} onConfirmer={async () => { if (await supprimerOffre(aSupprimer.id)) notifier('Offre supprimée'); }}>
           Cette action est irréversible. « {aSupprimer.titre} » et ses candidatures seront définitivement supprimées.
         </Confirmation>
       )}

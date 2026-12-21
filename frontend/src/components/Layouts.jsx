@@ -176,7 +176,7 @@ const LARGEURS = { '4xl': 'max-w-4xl', '5xl': 'max-w-5xl', '6xl': 'max-w-6xl', '
 export function Page({ titre, largeur = '7xl', children }) {
   const setTitre = useOutletContext();
   useEffect(() => {
-    setTitre(titre);
+    setTitre?.(titre);
     document.title = `${titre} — RecruitAI`;
   }, [titre, setTitre]);
   return (

@@ -11,6 +11,8 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 
+import java.time.Instant;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -85,6 +87,10 @@ public class Candidat {
     @OrderColumn(name = "rang")
     private List<Projet> projets = new ArrayList<>();
 
+    /** Date de création du profil (null pour les profils créés avant l'ajout de cette colonne). */
+    @Column(name = "date_inscription")
+    private Instant dateInscription = Instant.now();
+
     protected Candidat() {
         // requis par JPA
     }
@@ -120,6 +126,7 @@ public class Candidat {
     public UUID getId() { return id; }
 
     public String getKeycloakId() { return keycloakId; }
+    public void setKeycloakId(String keycloakId) { this.keycloakId = keycloakId; }
 
     public String getNom() { return nom; }
     public void setNom(String nom) { this.nom = nom; }
@@ -154,6 +161,7 @@ public class Candidat {
     public boolean isNotifRecommandations() { return notifRecommandations; }
     public void setNotifRecommandations(boolean notifRecommandations) { this.notifRecommandations = notifRecommandations; }
 
+    public Instant getDateInscription() { return dateInscription; }
     public boolean isActif() { return actif; }
     public void setActif(boolean actif) { this.actif = actif; }
 

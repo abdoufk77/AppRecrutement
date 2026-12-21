@@ -38,7 +38,7 @@ export default function TableauDeBord() {
             lignes={mesCandidatures.slice(0, 5)}
             colonnes={[
               { titre: 'Candidat', classe: 'text-on-surface', rendu: (c) => nomComplet(utilisateurDe(c.candidatId)) },
-              { titre: 'Offre', rendu: (c) => offreDe(c.offreId).titre },
+              { titre: 'Offre', rendu: (c) => offreDe(c.offreId)?.titre ?? '—' },
               { titre: 'Score IA', rendu: (c) => <Score analyse={c.analyse} /> },
               { titre: 'Statut', rendu: (c) => <Badge>{c.statut}</Badge> },
               { titre: 'Action', droite: true, rendu: (c) => <Lien to={`/recruteur/candidatures/${c.id}`}>Examiner</Lien> },

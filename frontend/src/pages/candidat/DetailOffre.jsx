@@ -7,12 +7,14 @@ import { Badge, Bouton, Carte, Etiquettes, FilAriane } from '../../components/ui
 import { useCandidat } from '../../context/StoreContext';
 import { ENTREPRISES } from '../../data/seed';
 import { formatDate } from '../../lib/format';
+import { usePrefixeOffres } from '../../lib/prefixe';
 
 export default function DetailOffre() {
   const { id } = useParams();
-  const { offres, offreDe, estOuverte, mesCandidatures } = useCandidat();
+  const { offres, offreDe, estOuverte, mesCandidatures, utilisateur } = useCandidat();
+  const prefixe = usePrefixeOffres();
   const offre = offreDe(id);
-  if (!offre || offre.statut === 'Brouillon') return <Introuvable titre="Détail de l'offre" retour="/candidat/offres" label="Retour aux offres" />;
+  if (!offre || offre.statut === 'Brouillon') return <Introuvable titre="Détail de l'offre" retour={`${prefixe}/offres`} label="Retour aux offres" />;
 
   const candidature = mesCandidatures.find((c) => c.offreId === id);
   const entreprise = ENTREPRISES[offre.entreprise];
@@ -24,7 +26,7 @@ export default function DetailOffre() {
 
   return (
     <Page titre="Détail de l'offre">
-      <FilAriane items={[{ label: 'Offres', to: '/candidat/offres' }, { label: offre.titre }]} />
+      <FilAriane items={[{ label: 'Offres', to: `${prefixe}/offres` }, { label: offre.titre }]} />
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <div className="lg:col-span-8 flex flex-col gap-6">
           <Carte className="p-6 flex flex-col gap-4">
@@ -36,6 +38,11 @@ export default function DetailOffre() {
               </div>
               {candidature ? (
                 <Bouton to={`/candidat/candidatures/${candidature.id}`} variante="secondaire" taille="lg">Voir ma candidature</Bouton>
+              ) : estOuverte(offre) && !utilisateur ? (
+                // Consulter est libre ; postuler demande une connexion (retour automatique sur le formulaire)
+                <Bouton to="/connexion/candidat" state={{ retour: `/candidat/offres/${id}/postuler` }} taille="lg">Se connecter pour postuler</Bouton>
+              ) : estOuverte(offre) && utilisateur.role !== 'candidat' ? (
+                <Bouton disabled taille="lg">Réservé aux candidats</Bouton>
               ) : estOuverte(offre) ? (
                 <Bouton to={`/candidat/offres/${id}/postuler`} taille="lg">Postuler</Bouton>
               ) : (
@@ -89,7 +96,7 @@ export default function DetailOffre() {
             <Carte className="p-6 flex flex-col gap-4">
               <h3 className="text-title-md text-on-surface">Offres similaires</h3>
               <div className="flex flex-col gap-3">
-                {similaires.map((o) => <LienOffre key={o.id} to={`/candidat/offres/${o.id}`} titre={o.titre} detail={`${o.entreprise} • ${o.ville}`} />)}
+                {similaires.map((o) => <LienOffre key={o.id} to={`${prefixe}/offres/${o.id}`} titre={o.titre} detail={`${o.entreprise} • ${o.ville}`} />)}
               </div>
             </Carte>
           )}

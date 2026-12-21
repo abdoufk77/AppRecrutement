@@ -16,6 +16,8 @@ export const CONTACT = {
 
 /** Couleur (ton) associée à chaque libellé de badge. */
 export const TONS = {
+  'En attente': 'neutre',
+  Annulée: 'erreur',
   Soumise: 'neutre',
   'En analyse': 'info',
   'En évaluation': 'alerte',
@@ -40,6 +42,8 @@ export const TONS = {
 };
 
 export const NOTES_STATUT = {
+  'En attente': "Validation de l'offre en cours.",
+  Annulée: 'Candidature annulée.',
   Soumise: 'Candidature enregistrée sur la plateforme.',
   'En analyse': 'Extraction automatique des compétences et vérification du CV.',
   'En évaluation': "Dossier en cours d'examen par l'équipe technique.",

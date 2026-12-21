@@ -11,10 +11,11 @@ public record AdministrateurResponse(
         String prenom,
         String email,
         String telephone,
-        boolean actif) {
+        boolean actif,
+        java.time.Instant dateInscription) {
 
     public static AdministrateurResponse from(Administrateur r) {
         return new AdministrateurResponse(r.getId(), r.getKeycloakId(), r.getNom(), r.getPrenom(),
-                r.getEmail(), r.getTelephone(), r.isActif());
+                r.getEmail(), r.getTelephone(), r.isActif(), r.getDateInscription());
     }
 }

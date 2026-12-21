@@ -10,7 +10,7 @@ import com.emsi.candidatservice.exception.ConflictException;
 import com.emsi.candidatservice.exception.RequeteInvalideException;
 import com.emsi.candidatservice.exception.ResourceNotFoundException;
 import com.emsi.candidatservice.feignclient.FichierDto;
-import com.emsi.candidatservice.feignclient.FichierRequest;
+import com.emsi.candidatservice.feignclient.ResilientFichiers;
 import com.emsi.candidatservice.repository.CandidatRepository;
 import com.emsi.candidatservice.outbox.OutboxService;
 import com.emsi.candidatservice.repository.CandidatureRepository;
@@ -19,7 +19,8 @@ import com.emsi.candidatservice.vue.CandidatureVueService;
 import com.emsi.contratevent.candidat.CandidatureCreeeEvent;
 import com.emsi.contratevent.commun.Topics;
 import jakarta.persistence.criteria.Predicate;
-import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,17 +35,17 @@ public class CandidatureService {
 
     private final CandidatureRepository repository;
     private final CandidatRepository candidatRepository;
-    private final FichierRequest fichierRequest;
+    private final ResilientFichiers fichiers;
     private final OutboxService outbox;
     private final CandidatureVueService vueService;
     private final CandidatureSagaService saga;
 
     public CandidatureService(CandidatureRepository repository, CandidatRepository candidatRepository,
-                              FichierRequest fichierRequest, OutboxService outbox,
+                              ResilientFichiers fichiers, OutboxService outbox,
                               CandidatureVueService vueService, CandidatureSagaService saga) {
         this.repository = repository;
         this.candidatRepository = candidatRepository;
-        this.fichierRequest = fichierRequest;
+        this.fichiers = fichiers;
         this.outbox = outbox;
         this.vueService = vueService;
         this.saga = saga;
@@ -92,9 +93,14 @@ public class CandidatureService {
         return CandidatureResponse.from(candidature);
     }
 
-    public List<CandidatureResponse> lister(UUID candidatId, UUID offreId, StatutCandidature statut) {
+    public Page<CandidatureResponse> lister(UUID candidatId, UUID offreId, StatutCandidature statut,
+                                            UUID recruteurId, Pageable pageable) {
+        List<UUID> idsRecruteur = recruteurId == null ? null : vueService.idsDuRecruteur(recruteurId);
         Specification<Candidature> filtres = (root, query, cb) -> {
             List<Predicate> predicats = new ArrayList<>();
+            if (idsRecruteur != null) {
+                predicats.add(idsRecruteur.isEmpty() ? cb.disjunction() : root.get("id").in(idsRecruteur));
+            }
             if (candidatId != null) {
                 predicats.add(cb.equal(root.get("candidat").get("id"), candidatId));
             }
@@ -106,8 +112,7 @@ public class CandidatureService {
             }
             return cb.and(predicats.toArray(new Predicate[0]));
         };
-        return repository.findAll(filtres, Sort.by(Sort.Direction.DESC, "dateCandidature"))
-                .stream().map(CandidatureResponse::from).toList();
+        return repository.findAll(filtres, pageable).map(CandidatureResponse::from);
     }
 
     public CandidatureResponse trouver(UUID id) {
@@ -172,7 +177,7 @@ public class CandidatureService {
     }
 
     private void verifierCv(UUID cvId) {
-        FichierDto fichier = fichierRequest.getFichierById(cvId);
+        FichierDto fichier = fichiers.getFichierByIdStrict(cvId);
         if (!"CV".equals(fichier.type())) {
             throw new RequeteInvalideException("Le fichier joint n'est pas un CV");
         }

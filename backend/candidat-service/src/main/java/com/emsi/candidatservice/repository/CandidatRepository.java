@@ -11,7 +11,11 @@ public interface CandidatRepository extends JpaRepository<Candidat, UUID> {
 
     Optional<Candidat> findByKeycloakId(String keycloakId);
 
+    Optional<Candidat> findByEmail(String email);
+
     List<Candidat> findByActif(boolean actif);
+
+    org.springframework.data.domain.Page<Candidat> findByActif(boolean actif, org.springframework.data.domain.Pageable pageable);
 
     boolean existsByKeycloakId(String keycloakId);
 

@@ -13,7 +13,9 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import com.emsi.administrationservice.security.Identite;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -42,6 +44,14 @@ public class AdministrateurController {
     @GetMapping
     public List<AdministrateurResponse> lister(@RequestParam(name = "actif", required = false) Boolean actif) {
         return service.lister(actif);
+    }
+
+    @GetMapping("/moi")
+    public AdministrateurResponse moi(@RequestHeader(name = "X-User-Id", required = false) String id,
+                      @RequestHeader(name = "X-User-Email", required = false) String email,
+                      @RequestHeader(name = "X-User-Prenom", required = false) String prenom,
+                      @RequestHeader(name = "X-User-Nom", required = false) String nom) {
+        return service.moi(Identite.depuis(id, email, prenom, nom));
     }
 
     @GetMapping("/{id}")

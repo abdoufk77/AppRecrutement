@@ -24,14 +24,13 @@ export default function Roles() {
   const [ouverte, setOuverte] = useState(false);
   const [erreur, setErreur] = useState(null);
 
-  const attribuer = (e) => {
+  const attribuer = async (e) => {
     e.preventDefault();
     const { email, role } = lireFormulaire(e.currentTarget);
     const u = utilisateurs.find((x) => x.email.toLowerCase() === email.toLowerCase());
     if (!u) return setErreur('Aucun compte ne correspond à cette adresse.');
     if (u.id === utilisateur.id) return setErreur('Vous ne pouvez pas modifier votre propre rôle.');
-    modifierUtilisateur(u.id, { role });
-    notifier(`Rôle « ${ROLES[role]} » attribué à ${u.prenom} ${u.nom}`);
+    if (await modifierUtilisateur(u.id, { role })) notifier(`Rôle « ${ROLES[role]} » attribué à ${u.prenom} ${u.nom}`);
     return setOuverte(false);
   };
 

@@ -23,7 +23,8 @@ public record CandidatResponse(
         List<String> competences,
         List<FormationDto> formations,
         List<ExperienceDto> experiences,
-        List<ProjetDto> projets) {
+        List<ProjetDto> projets,
+        java.time.Instant dateInscription) {
 
     public static CandidatResponse from(Candidat c) {
         return new CandidatResponse(c.getId(), c.getKeycloakId(), c.getNom(), c.getPrenom(), c.getEmail(),
@@ -32,6 +33,7 @@ public record CandidatResponse(
                 List.copyOf(c.getCompetences()),
                 c.getFormations().stream().map(FormationDto::from).toList(),
                 c.getExperiences().stream().map(ExperienceDto::from).toList(),
-                c.getProjets().stream().map(ProjetDto::from).toList());
+                c.getProjets().stream().map(ProjetDto::from).toList(),
+                c.getDateInscription());
     }
 }

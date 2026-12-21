@@ -1,3 +1,4 @@
+import { fichiers } from '../api/services';
 import { nomComplet } from './format';
 
 /** Fichiers importés pendant la session (non conservés après rechargement de la page). */
@@ -78,7 +79,12 @@ export function genererPdf(candidat, profil) {
   return new Blob([Uint8Array.from(pdf, (c) => c.charCodeAt(0))], { type: 'application/pdf' });
 }
 
-export function telechargerCv(candidat, profil, nom = profil.cv?.nom) {
+export function telechargerCv(candidat, profil, nom = profil.cv?.nom, cvId = profil.cv?.id) {
+  // CV enregistré dans stockage-service : téléchargement direct, sauf si le fichier vient d'être importé ici.
+  if (cvId && !(nom === profil.cv?.nom && fichiersCv.has(candidat.id))) {
+    fichiers.telecharger(cvId, nom ?? 'CV.pdf').catch(() => {});
+    return;
+  }
   const blob =
     nom === profil.cv?.nom && fichiersCv.has(candidat.id)
       ? fichiersCv.get(candidat.id)
