@@ -133,6 +133,9 @@ jobs:
           : "${ACR_NAME:?Configure the ACR_NAME repository secret}"
           : "${ACR_LOGIN_SERVER:?Configure the ACR_LOGIN_SERVER repository secret}"
 
+          # Le tenant étudiant refuse les jetons destinés à containerregistry.azure.net.
+          az config set acr.audience_resource=https://management.azure.com
+
           if [[ "$ACR_LOGIN_SERVER" == "$ACR_NAME.azurecr.io" ]]; then
             az acr login --name "$ACR_NAME"
           elif [[ "$ACR_LOGIN_SERVER" == "$ACR_NAME"-*.azurecr.io ]]; then
