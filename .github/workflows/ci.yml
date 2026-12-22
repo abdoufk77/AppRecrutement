@@ -82,6 +82,7 @@ jobs:
       id-token: write
     env:
       PUBLISH_TO_ACR: ${{ github.ref == 'refs/heads/abdou' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+      USE_ACR_TOKEN: ${{ secrets.ACR_TOKEN_NAME != '' || secrets.ACR_TOKEN_PASSWORD != '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -116,25 +117,21 @@ jobs:
           cache-to: type=gha,scope=${{ matrix.service }},mode=min
 
       - name: Sign in to Azure with OIDC
-        if: env.PUBLISH_TO_ACR == 'true'
+        if: env.PUBLISH_TO_ACR == 'true' && env.USE_ACR_TOKEN != 'true'
         uses: azure/login@v2
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Publish image to Azure Container Registry
-        if: env.PUBLISH_TO_ACR == 'true'
+      - name: Sign in to ACR with Azure identity
+        if: env.PUBLISH_TO_ACR == 'true' && env.USE_ACR_TOKEN != 'true'
         env:
           ACR_NAME: ${{ secrets.ACR_NAME }}
           ACR_LOGIN_SERVER: ${{ secrets.ACR_LOGIN_SERVER }}
-          SERVICE_NAME: ${{ matrix.service }}
         run: |
           : "${ACR_NAME:?Configure the ACR_NAME repository secret}"
           : "${ACR_LOGIN_SERVER:?Configure the ACR_LOGIN_SERVER repository secret}"
-
-          # Le tenant étudiant refuse les jetons destinés à containerregistry.azure.net.
-          az config set acr.audience_resource=https://management.azure.com
 
           if [[ "$ACR_LOGIN_SERVER" == "$ACR_NAME.azurecr.io" ]]; then
             az acr login --name "$ACR_NAME"
@@ -146,6 +143,23 @@ jobs:
             echo "ACR_LOGIN_SERVER must match the login server of ACR_NAME."
             exit 1
           fi
+
+      # Authentification temporaire tant que le service Entra ID du tenant est indisponible.
+      - name: Sign in to ACR with scoped token
+        if: env.PUBLISH_TO_ACR == 'true' && env.USE_ACR_TOKEN == 'true'
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ secrets.ACR_LOGIN_SERVER }}
+          username: ${{ secrets.ACR_TOKEN_NAME }}
+          password: ${{ secrets.ACR_TOKEN_PASSWORD }}
+
+      - name: Publish image to Azure Container Registry
+        if: env.PUBLISH_TO_ACR == 'true'
+        env:
+          ACR_LOGIN_SERVER: ${{ secrets.ACR_LOGIN_SERVER }}
+          SERVICE_NAME: ${{ matrix.service }}
+        run: |
+          : "${ACR_LOGIN_SERVER:?Configure the ACR_LOGIN_SERVER repository secret}"
 
           local_image="recruitai/$SERVICE_NAME:$GITHUB_SHA"
           remote_image="$ACR_LOGIN_SERVER/$local_image"
