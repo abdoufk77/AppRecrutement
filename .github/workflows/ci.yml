@@ -126,12 +126,12 @@ jobs:
       - name: Publish image to Azure Container Registry
         if: env.PUBLISH_TO_ACR == 'true'
         env:
-          ACR_NAME: ${{ vars.ACR_NAME }}
-          ACR_LOGIN_SERVER: ${{ vars.ACR_LOGIN_SERVER }}
+          ACR_NAME: ${{ secrets.ACR_NAME }}
+          ACR_LOGIN_SERVER: ${{ secrets.ACR_LOGIN_SERVER }}
           SERVICE_NAME: ${{ matrix.service }}
         run: |
-          : "${ACR_NAME:?Configure the ACR_NAME repository variable}"
-          : "${ACR_LOGIN_SERVER:?Configure the ACR_LOGIN_SERVER repository variable}"
+          : "${ACR_NAME:?Configure the ACR_NAME repository secret}"
+          : "${ACR_LOGIN_SERVER:?Configure the ACR_LOGIN_SERVER repository secret}"
 
           if [[ "$ACR_LOGIN_SERVER" == "$ACR_NAME.azurecr.io" ]]; then
             az acr login --name "$ACR_NAME"
