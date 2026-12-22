@@ -1,0 +1,114 @@
+# Surcharge pour la VM Azure DEV. À utiliser avec docker-compose.yml.
+# Les images applicatives sont publiées dans ACR par GitHub Actions.
+x-spring-dev: &spring-dev
+  environment:
+    JAVA_TOOL_OPTIONS: "-Xms128m -Xmx512m"
+  healthcheck:
+    start_period: 90s
+    timeout: 10s
+  restart: unless-stopped
+
+services:
+  config-server:
+    <<: *spring-dev
+    build: !reset null
+    image: ${ACR_LOGIN_SERVER:?ACR_LOGIN_SERVER requis}/recruitai/config-server:${IMAGE_TAG:?IMAGE_TAG requis}
+    ports: !override ["127.0.0.1:8888:8888"]
+
+  discovery-server:
+    <<: *spring-dev
+    build: !reset null
+    image: ${ACR_LOGIN_SERVER:?ACR_LOGIN_SERVER requis}/recruitai/discovery-server:${IMAGE_TAG:?IMAGE_TAG requis}
+    ports: !override ["127.0.0.1:8761:8761"]
+
+  gateway:
+    <<: *spring-dev
+    build: !reset null
+    image: ${ACR_LOGIN_SERVER:?ACR_LOGIN_SERVER requis}/recruitai/gateway:${IMAGE_TAG:?IMAGE_TAG requis}
+    ports: !override ["127.0.0.1:8889:8889"]
+
+  recruteur-service:
+    <<: *spring-dev
+    build: !reset null
+    image: ${ACR_LOGIN_SERVER:?ACR_LOGIN_SERVER requis}/recruitai/recruteur-service:${IMAGE_TAG:?IMAGE_TAG requis}
+    ports: !override ["127.0.0.1:8081:8081"]
+
+  candidat-service:
+    <<: *spring-dev
+    build: !reset null
+    image: ${ACR_LOGIN_SERVER:?ACR_LOGIN_SERVER requis}/recruitai/candidat-service:${IMAGE_TAG:?IMAGE_TAG requis}
+    ports: !override ["127.0.0.1:8082:8082"]
+
+  administration-service:
+    <<: *spring-dev
+    build: !reset null
+    image: ${ACR_LOGIN_SERVER:?ACR_LOGIN_SERVER requis}/recruitai/administration-service:${IMAGE_TAG:?IMAGE_TAG requis}
+    ports: !override ["127.0.0.1:8083:8083"]
+
+  offre-service:
+    <<: *spring-dev
+    build: !reset null
+    image: ${ACR_LOGIN_SERVER:?ACR_LOGIN_SERVER requis}/recruitai/offre-service:${IMAGE_TAG:?IMAGE_TAG requis}
+    ports: !override ["127.0.0.1:8084:8084"]
+
+  ia-service:
+    <<: *spring-dev
+    build: !reset null
+    image: ${ACR_LOGIN_SERVER:?ACR_LOGIN_SERVER requis}/recruitai/ia-service:${IMAGE_TAG:?IMAGE_TAG requis}
+    ports: !override ["127.0.0.1:8095:8085"]
+
+  notification-service:
+    <<: *spring-dev
+    build: !reset null
+    image: ${ACR_LOGIN_SERVER:?ACR_LOGIN_SERVER requis}/recruitai/notification-service:${IMAGE_TAG:?IMAGE_TAG requis}
+    ports: !override ["127.0.0.1:8086:8086"]
+
+  stockage-service:
+    <<: *spring-dev
+    build: !reset null
+    image: ${ACR_LOGIN_SERVER:?ACR_LOGIN_SERVER requis}/recruitai/stockage-service:${IMAGE_TAG:?IMAGE_TAG requis}
+    ports: !override ["127.0.0.1:8087:8087"]
+
+  frontend:
+    build: !reset null
+    image: ${ACR_LOGIN_SERVER:?ACR_LOGIN_SERVER requis}/recruitai/frontend:${IMAGE_TAG:?IMAGE_TAG requis}
+    ports: !override ["127.0.0.1:3000:80"]
+    restart: unless-stopped
+
+  keycloak:
+    environment:
+      JAVA_OPTS_KC_HEAP: "-Xms256m -Xmx768m"
+    ports: !override ["127.0.0.1:8080:8080"]
+    restart: unless-stopped
+
+  postgres:
+    ports: !override ["127.0.0.1:5434:5432"]
+    healthcheck:
+      start_period: 60s
+      timeout: 10s
+      retries: 15
+    restart: unless-stopped
+
+  kafka:
+    environment:
+      KAFKA_HEAP_OPTS: "-Xms256m -Xmx768m"
+    ports: !override ["127.0.0.1:9092:9092"]
+    healthcheck:
+      start_period: 60s
+      timeout: 30s
+      retries: 15
+    restart: unless-stopped
+
+  kafka-ui:
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx384m"
+    ports: !override ["127.0.0.1:8090:8080"]
+    restart: unless-stopped
+
+  minio:
+    ports: !override ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
+    restart: unless-stopped
+
+  mailpit:
+    ports: !override ["127.0.0.1:8025:8025", "127.0.0.1:1025:1025"]
+    restart: unless-stopped

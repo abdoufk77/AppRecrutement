@@ -72,6 +72,12 @@ jobs:
       - name: Validate Docker Compose configuration
         run: docker compose config --quiet
 
+      - name: Validate Azure DEV Compose configuration
+        env:
+          ACR_LOGIN_SERVER: registry-example.azurecr.io
+          IMAGE_TAG: validation
+        run: docker compose -f docker-compose.yml -f docker-compose.dev.yml config --quiet
+
   docker-images:
     name: Docker image - ${{ matrix.service }}
     needs: [backend, frontend, docker]
