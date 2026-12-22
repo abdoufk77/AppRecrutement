@@ -87,7 +87,7 @@ jobs:
       contents: read
       id-token: write
     env:
-      PUBLISH_TO_ACR: ${{ github.ref == 'refs/heads/abdou' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
+      PUBLISH_TO_ACR: ${{ (github.ref == 'refs/heads/abdou' || github.ref == 'refs/heads/dev') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') }}
       USE_ACR_TOKEN: ${{ secrets.ACR_TOKEN_NAME != '' || secrets.ACR_TOKEN_PASSWORD != '' }}
     strategy:
       fail-fast: false
@@ -171,3 +171,49 @@ jobs:
           remote_image="$ACR_LOGIN_SERVER/$local_image"
           docker tag "$local_image" "$remote_image"
           docker push "$remote_image"
+
+  deploy-dev:
+    name: Deploy DEV - Azure VM
+    needs: docker-images
+    if: github.ref == 'refs/heads/dev' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: recruitai-dev-deployment
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AZURE_DEV_RESOURCE_GROUP: ${{ secrets.AZURE_DEV_RESOURCE_GROUP }}
+      AZURE_DEV_VM_NAME: ${{ secrets.AZURE_DEV_VM_NAME }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Sign in to Azure DEV with OIDC
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_DEV_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Check DEV VM is running
+        run: |
+          : "${AZURE_DEV_RESOURCE_GROUP:?Configure the AZURE_DEV_RESOURCE_GROUP secret}"
+          : "${AZURE_DEV_VM_NAME:?Configure the AZURE_DEV_VM_NAME secret}"
+
+          state=$(az vm get-instance-view --resource-group "$AZURE_DEV_RESOURCE_GROUP" --name "$AZURE_DEV_VM_NAME" --query "instanceView.statuses[?starts_with(code, 'PowerState/')].code | [0]" --output tsv)
+          if [[ "$state" != 'PowerState/running' ]]; then
+            echo "Démarrer la VM DEV avant de relancer ce job (état actuel : $state)."
+            exit 1
+          fi
+
+      - name: Deploy the validated release
+        run: |
+          result=$(az vm run-command invoke --resource-group "$AZURE_DEV_RESOURCE_GROUP" --name "$AZURE_DEV_VM_NAME" --command-id RunShellScript --scripts @docker/deploy-dev.sh --parameters "$GITHUB_SHA" --query "value[].message" --output tsv)
+          printf '%s\n' "$result"
+          if ! grep -Fxq "RECRUITAI_DEV_DEPLOYED=$GITHUB_SHA" <<< "$result"; then
+            echo "Le script distant n'a pas confirmé le déploiement."
+            exit 1
+          fi
