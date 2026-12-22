@@ -1,6 +1,6 @@
 import { extraireCompetences } from '../lib/analyse';
 import { isoJour, isoMaintenant } from '../lib/format';
-import { memeCompetence } from '../lib/competences';
+import { competencesUniques, memeCompetence } from '../lib/competences';
 
 /** Conversion entre les objets du backend et ceux utilisés par les pages. */
 
@@ -48,7 +48,7 @@ export function offre(o) {
     publication: o.datePublication ?? null,
     limite: o.dateLimite ?? null,
     statut: STATUT_OFFRE_LABEL[o.statut] ?? o.statut,
-    competences: exigences.filter((e) => e.type === 'COMPETENCE').map((e) => e.libelle),
+    competences: competencesUniques(exigences.filter((e) => e.type === 'COMPETENCE').map((e) => e.libelle)),
     responsabilites: exigences.filter((e) => e.type === 'RESPONSABILITE').map((e) => e.libelle),
     assignes: [o.recruteurId],
   };
@@ -77,10 +77,25 @@ export const evenement = (e) => ({
   titre: e.titre,
   organisateur: e.organisateur,
   type: EVENEMENT_LABEL[e.type] ?? e.type,
+  typeCode: e.type,
   date: (e.dateEvenement ?? '').slice(0, 16),
   lieu: e.enLigne ? 'En ligne' : e.lieu,
+  lieuSaisi: e.lieu ?? '',
+  enLigne: Boolean(e.enLigne),
   description: e.description ?? '',
 });
+
+export const evenementVersRequete = (d) => ({
+  titre: d.titre,
+  organisateur: d.organisateur,
+  type: d.typeCode,
+  dateEvenement: d.date.length === 16 ? `${d.date}:00` : d.date,
+  lieu: d.enLigne && !d.lieuSaisi ? 'En ligne' : d.lieuSaisi,
+  enLigne: Boolean(d.enLigne),
+  description: d.description || null,
+});
+
+export const TYPES_EVENEMENT = Object.entries(EVENEMENT_LABEL);
 
 // --- Comptes -----------------------------------------------------------------------
 export const utilisateur = (c, role) => ({

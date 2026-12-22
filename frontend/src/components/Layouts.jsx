@@ -39,6 +39,7 @@ const NAVIGATION = {
       { to: '/admin', label: 'Tableau de bord', icone: LayoutDashboard, end: true },
       { to: '/admin/utilisateurs', label: 'Utilisateurs', icone: Users },
       { to: '/admin/offres', label: 'Offres', icone: Briefcase },
+      { to: '/admin/evenements', label: 'Événements', icone: Calendar },
       { to: '/admin/roles', label: 'Rôles et permissions', icone: Shield },
       PARAMETRES,
     ],

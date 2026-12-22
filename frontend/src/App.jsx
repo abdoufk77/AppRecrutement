@@ -32,6 +32,7 @@ import TableauDeBordAdmin from './pages/admin/TableauDeBord';
 import Utilisateurs from './pages/admin/Utilisateurs';
 import OffresAdmin from './pages/admin/Offres';
 import Roles from './pages/admin/Roles';
+import EvenementsAdmin from './pages/admin/Evenements';
 import Notifications from './pages/commun/Notifications';
 import Parametres from './pages/commun/Parametres';
 
@@ -141,6 +142,7 @@ export default function App() {
               <Route index element={<TableauDeBordAdmin />} />
               <Route path="utilisateurs" element={<Utilisateurs />} />
               <Route path="offres" element={<OffresAdmin />} />
+              <Route path="evenements" element={<EvenementsAdmin />} />
               <Route path="roles" element={<Roles />} />
             </Route>
           </Route>

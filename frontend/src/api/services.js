@@ -46,13 +46,11 @@ export const offres = {
   supprimer: (id) => del(`/api/offres/${id}`),
 };
 
-export const evenements = { lister: () => get('/api/evenements') };
-
-/** Inscriptions de l'utilisateur connecté aux événements (stockées côté serveur). */
-export const inscriptions = {
-  moi: () => get('/api/inscriptions/moi'),
-  rejoindre: (evenementId) => put(`/api/inscriptions/${evenementId}`),
-  quitter: (evenementId) => del(`/api/inscriptions/${evenementId}`),
+export const evenements = {
+  lister: () => get('/api/evenements'),
+  creer: (corps) => post('/api/evenements', corps),
+  modifier: (id, corps) => put(`/api/evenements/${id}`, corps),
+  supprimer: (id) => del(`/api/evenements/${id}`),
 };
 
 export const candidatures = {
@@ -77,5 +75,7 @@ export const fichiers = {
   televerserCv: (fichier) => televerser('/api/fichiers', fichier, 'CV'),
   telecharger: (id, nom) => telechargerFichier(`/api/fichiers/${id}/contenu`, nom),
   televerserPhoto: (fichier) => televerser('/api/fichiers', fichier, 'PHOTO'),
+  /** PDF d'un CV pour l'afficher dans la page, sans le télécharger : renvoie une adresse locale (blob:). */
+  apercu: (id) => lireImage(`/api/fichiers/${id}/contenu`),
   photo: (keycloakId) => lireImage(`/api/fichiers/photo/${encodeURIComponent(keycloakId)}`),
 };

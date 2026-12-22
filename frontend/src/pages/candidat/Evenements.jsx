@@ -16,10 +16,9 @@ const Infos = ({ evenement: e }) => {
 };
 
 export default function Evenements() {
-  const { evenements, inscriptions, utilisateur, basculerInscription, notifier } = useStore();
+  const { evenements } = useStore();
   const [id, setId] = useState(null);
   const passe = (e) => e.date < isoMaintenant();
-  const inscrit = (e) => Boolean(utilisateur) && (inscriptions[utilisateur.id] ?? []).includes(e.id);
   const tries = [...evenements].sort((a, b) => passe(a) - passe(b) || a.date.localeCompare(b.date));
   const choisi = evenements.find((e) => e.id === id);
 
@@ -44,7 +43,7 @@ export default function Evenements() {
               <p className="text-body-md text-text-secondary">{e.description}</p>
             </div>
             <div className="pt-3 border-t border-outline flex items-center justify-between gap-3">
-              <span>{passe(e) ? <Badge ton="neutre">Terminé</Badge> : inscrit(e) && <Badge ton="succes">Inscription confirmée</Badge>}</span>
+              <span>{passe(e) && <Badge ton="neutre">Terminé</Badge>}</span>
               <Bouton aria-label={`Voir les détails : ${e.titre}`} onClick={() => setId(e.id)}>Voir les détails</Bouton>
             </div>
           </Carte>
@@ -58,22 +57,6 @@ export default function Evenements() {
           <p className="text-body-md text-text-secondary">{choisi.description}</p>
           <div className="flex flex-wrap justify-end gap-3 pt-2">
             <Bouton variante="secondaire" onClick={() => setId(null)}>Fermer</Bouton>
-            {!utilisateur ? (
-              // Consulter est libre ; s'inscrire demande une connexion
-              <Bouton to="/connexion/candidat" state={{ retour: '/candidat/evenements' }} disabled={passe(choisi)}>Se connecter pour s'inscrire</Bouton>
-            ) : utilisateur.role !== 'candidat' ? null : (
-            <Bouton
-              disabled={passe(choisi)}
-              variante={inscrit(choisi) ? 'secondaire' : 'primaire'}
-              onClick={() => {
-                notifier(inscrit(choisi) ? 'Inscription annulée' : 'Inscription confirmée');
-                basculerInscription(utilisateur.id, choisi.id);
-                setId(null);
-              }}
-            >
-              {passe(choisi) ? 'Événement terminé' : inscrit(choisi) ? "Annuler l'inscription" : "S'inscrire"}
-            </Bouton>
-            )}
           </div>
         </Modale>
       )}

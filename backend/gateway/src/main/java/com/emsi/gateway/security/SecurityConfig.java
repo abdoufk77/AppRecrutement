@@ -43,12 +43,11 @@ public class SecurityConfig {
                         .pathMatchers("/actuator/health/**", "/actuator/info").permitAll()
                         .pathMatchers("/fallback/**").permitAll()
 
-                        // Inscriptions aux événements : tout utilisateur connecté, pour son propre compte
-                        .pathMatchers("/api/inscriptions/**").authenticated()
-
                         // Consultation publique des offres et événements (visiteurs non connectés)
                         .pathMatchers(HttpMethod.GET, "/api/offres/**", "/api/evenements/**").permitAll()
-                        .pathMatchers("/api/offres/**", "/api/evenements/**").hasAnyRole(RECRUTEUR, ADMIN)
+                        // Les événements sont gérés (création, modification, suppression) par l'administrateur uniquement
+                        .pathMatchers("/api/evenements/**").hasRole(ADMIN)
+                        .pathMatchers("/api/offres/**").hasAnyRole(RECRUTEUR, ADMIN)
 
                         // « /moi » : le profil est créé/relié pour le rôle correspondant uniquement
                         .pathMatchers(HttpMethod.GET, "/api/candidats/moi").hasRole(CANDIDAT)

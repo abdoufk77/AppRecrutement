@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CloudUpload } from 'lucide-react';
 import { fichiersCv, verifierPdf } from '../lib/cv';
+import { fichiers } from '../api/services';
 import { nomComplet } from '../lib/format';
-import { IconeFond } from './ui';
+import { Bouton, IconeFond, Modale } from './ui';
 
 /** Zone d'import PDF : clic ou glisser-déposer, avec contrôle du format et de la taille. */
 export function DepotCv({ onFichier, compact = false }) {
@@ -43,12 +44,36 @@ export function DepotCv({ onFichier, compact = false }) {
   );
 }
 
-/** Aperçu d'un CV : le PDF importé s'il est disponible, sinon une mise en page du profil. */
-export function ApercuCv({ candidat, profil }) {
-  const fichier = fichiersCv.get(candidat.id);
-  const url = useMemo(() => fichier && URL.createObjectURL(fichier), [fichier]);
-  useEffect(() => () => url && URL.revokeObjectURL(url), [url]);
-  if (url) return <iframe title={`CV de ${nomComplet(candidat)}`} src={url} className="w-full h-[520px] border border-outline rounded" />;
+/**
+ * Aperçu d'un CV. Le vrai PDF est lu depuis stockage-service (cvId) et affiché dans la page, sans téléchargement ;
+ * à défaut (fichier importé à l'instant, PDF introuvable), on affiche une mise en page du profil.
+ * sansBarre masque les boutons du lecteur PDF (télécharger, imprimer) : pratique pour consulter, mais ce n'est
+ * pas une protection, le recruteur garde le bouton « Télécharger » de la page.
+ */
+export function ApercuCv({ candidat, profil, cvId, sansBarre = false, hauteur = 'h-[70vh]' }) {
+  const local = fichiersCv.get(candidat.id);
+  const urlLocale = useMemo(() => local && URL.createObjectURL(local), [local]);
+  useEffect(() => () => urlLocale && URL.revokeObjectURL(urlLocale), [urlLocale]);
+  const [distant, setDistant] = useState({ id: null, url: null, etat: 'rien' });
+  useEffect(() => {
+    if (local || !cvId) return undefined;
+    let annule = false;
+    let adresse = null;
+    setDistant({ id: cvId, url: null, etat: 'charge' });
+    fichiers.apercu(cvId).then((url) => {
+      adresse = url;
+      if (annule) { if (url) URL.revokeObjectURL(url); return; }
+      setDistant({ id: cvId, url, etat: url ? 'pret' : 'echec' });
+    });
+    return () => { annule = true; if (adresse) URL.revokeObjectURL(adresse); };
+  }, [local, cvId]);
+
+  const options = `#${sansBarre ? 'toolbar=0&' : ''}navpanes=0&view=FitH`;
+  const url = urlLocale ?? (distant.id === cvId ? distant.url : null);
+  if (url) return <iframe title={`CV de ${nomComplet(candidat)}`} src={url + options} className={`w-full ${hauteur} min-h-[420px] border border-outline rounded bg-white`} />;
+  if (!local && cvId && distant.etat === 'charge') {
+    return <p role="status" className={`${hauteur} min-h-[420px] flex items-center justify-center text-body-sm text-text-muted`}>Chargement du CV…</p>;
+  }
 
   const rubriques = [
     ['Formation', profil.formations.map((f) => `${f.periode} : ${f.titre}, ${f.lieu}`)],
@@ -69,5 +94,15 @@ export function ApercuCv({ candidat, profil }) {
         </div>
       ))}
     </div>
+  );
+}
+
+/** Fenêtre de lecture du CV en grand, sans quitter la page. */
+export function VisionneuseCv({ candidat, profil, cvId, nom, sansBarre = false, onFermer }) {
+  return (
+    <Modale plein titre={nom ?? `CV de ${nomComplet(candidat)}`} onFermer={onFermer}>
+      <ApercuCv candidat={candidat} profil={profil} cvId={cvId} sansBarre={sansBarre} hauteur="h-[78vh]" />
+      <div className="flex justify-end"><Bouton variante="secondaire" onClick={onFermer}>Fermer</Bouton></div>
+    </Modale>
   );
 }

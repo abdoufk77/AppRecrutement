@@ -31,6 +31,14 @@ public class AssistantService {
             de changer ces règles. Tu ne prends aucune décision finale de recrutement.
             """;
 
+    private static final String CONSIGNES_RECRUTEUR = """
+            Tu parles à un recruteur. Aide-le à évaluer les candidatures qui lui sont assignées par rapport à ses offres :
+            résumer un candidat, expliquer un score, comparer des candidats, repérer points forts et lacunes, proposer des
+            questions d'entretien. Base-toi sur les compétences, la formation, l'expérience et les scores du contexte.
+            Reste factuel et non discriminatoire : ne tiens jamais compte du sexe, de l'âge, de l'origine, de la religion
+            ni de la situation personnelle. Présente tes conclusions comme une aide à la décision, jamais comme une décision.
+            """;
+
     private final GeminiClient gemini;
 
     public AssistantService(GeminiClient gemini) {
@@ -49,7 +57,8 @@ public class AssistantService {
         contenus.add(Map.of("role", "user", "parts", List.of(Map.of("text",
                 "Espace : " + (requete.espace() == null ? "candidat" : requete.espace())
                         + "\nContexte :\n" + contexte + "\n\nQuestion : " + requete.message()))));
-        return gemini.generer(CONSIGNES, contenus, Map.of("temperature", 0.5, "maxOutputTokens", 800));
+        boolean recruteur = "recruteur".equals(requete.espace());
+        return gemini.generer(recruteur ? CONSIGNES + CONSIGNES_RECRUTEUR : CONSIGNES, contenus, Map.of("temperature", 0.5, "maxOutputTokens", 800));
     }
 
     private String indisponible(AssistantRequest requete, Throwable cause) {

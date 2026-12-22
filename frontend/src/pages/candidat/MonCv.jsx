@@ -1,8 +1,8 @@
 import { useRef, useState } from 'react';
 import { Download, Eye, FileText, LoaderCircle, RefreshCw, RotateCw, Sparkles, TriangleAlert } from 'lucide-react';
-import { ApercuCv, DepotCv } from '../../components/Cv';
+import { DepotCv, VisionneuseCv } from '../../components/Cv';
 import { Page } from '../../components/Layouts';
-import { Badge, Bouton, Carte, Etiquettes, IconeFond, Modale } from '../../components/ui';
+import { Badge, Bouton, Carte, Etiquettes, IconeFond } from '../../components/ui';
 import { useCandidat } from '../../context/StoreContext';
 import { telechargerCv } from '../../lib/cv';
 import { formatDate, formatTaille } from '../../lib/format';
@@ -78,10 +78,7 @@ export default function MonCv() {
       )}
 
       {apercu && (
-        <Modale large titre={cv.nom} onFermer={() => setApercu(false)}>
-          <ApercuCv candidat={utilisateur} profil={profil} />
-          <div className="flex justify-end"><Bouton variante="secondaire" onClick={() => setApercu(false)}>Fermer</Bouton></div>
-        </Modale>
+        <VisionneuseCv candidat={utilisateur} profil={profil} cvId={cv.id} nom={cv.nom} onFermer={() => setApercu(false)} />
       )}
     </Page>
   );

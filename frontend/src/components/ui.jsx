@@ -296,7 +296,7 @@ export function Pagination({ page, pages, total, parPage, onChange, nom = '' }) 
 }
 
 // --- Fenêtres modales -------------------------------------------------------------
-export function Modale({ titre, onFermer, large = false, children }) {
+export function Modale({ titre, onFermer, large = false, plein = false, children }) {
   const ref = useRef(null);
   useEffect(() => {
     const dialogue = ref.current;
@@ -312,7 +312,7 @@ export function Modale({ titre, onFermer, large = false, children }) {
       aria-label={titre}
       onCancel={(e) => { e.preventDefault(); onFermer(); }}
       onMouseDown={(e) => e.target === ref.current && onFermer()}
-      className={cx('w-[calc(100%-2rem)] rounded border border-outline bg-surface text-on-surface shadow-lg outline-none backdrop:bg-on-surface/40 animate-entree', large ? 'max-w-2xl' : 'max-w-md')}
+      className={cx('w-[calc(100%-2rem)] rounded border border-outline bg-surface text-on-surface shadow-lg outline-none backdrop:bg-on-surface/40 animate-entree', plein ? 'max-w-5xl' : large ? 'max-w-2xl' : 'max-w-md')}
     >
       <div className="p-6 flex flex-col gap-4">
         <h2 className="text-title-md">{titre}</h2>

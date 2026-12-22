@@ -11,7 +11,7 @@ import { isoJour } from '../lib/format';
 
 /**
  * État de l'application. Les données viennent du backend (via la gateway) ; seuls la session et l'état local
- * d'analyse du CV sont gardés dans le navigateur (les inscriptions aux événements et la photo sont côté serveur).
+ * d'analyse du CV sont gardés dans le navigateur (la photo est côté serveur).
  * Les pages utilisent toujours les mêmes noms (offres, candidatures, postuler…) : seul le corps des actions a changé.
  * Chaque action écrit dans le backend puis recharge les données concernées (aucune mise à jour « optimiste »).
  */
@@ -50,7 +50,6 @@ const ETAT_INITIAL = {
   notifications: [],
   evenements: [],
   fichiers: [],
-  inscriptions: {},
 };
 
 /**
@@ -80,18 +79,16 @@ async function chargerPublic() {
 
 /** Candidatures (vue CQRS), résultats d'analyse et notifications de l'utilisateur connecté. */
 async function chargerPrive(utilisateur, offres, fichiers) {
-  const [vues, analyses, notifs, inscrits] = await Promise.all([
+  const [vues, analyses, notifs] = await Promise.all([
     S.candidatures.vue(utilisateur.role === 'candidat' ? { candidatId: utilisateur.id } : {}),
     S.analyses.lister().catch(() => []),
     S.notifications.lister(utilisateur.keycloakId),
-    S.inscriptions.moi().catch(() => null),
   ]);
   return {
     candidatures: vues
       .map((v) => M.candidature(v, { analyses, offres, fichiersCv: fichiers }))
       .sort((a, b) => b.date.localeCompare(a.date)),
     notifications: notifs.map((n) => M.notification(n, utilisateur.id)),
-    ...(inscrits ? { inscriptions: { [utilisateur.id]: inscrits } } : {}),
   };
 }
 
@@ -160,6 +157,10 @@ export function StoreProvider({ children }) {
     const rafraichirOffres = async () => {
       const offres = (await S.offres.lister()).map(M.offre);
       majDb((s) => ({ ...s, offres }));
+    };
+    const rafraichirEvenements = async () => {
+      const evenements = (await S.evenements.lister()).map(M.evenement);
+      majDb((s) => ({ ...s, evenements }));
     };
     const rafraichirComptes = rafraichirPublic;
 
@@ -348,19 +349,22 @@ export function StoreProvider({ children }) {
           await S.notifications.toutesLues(u.keycloakId);
           majDb((s) => ({ ...s, notifications: s.notifications.map((n) => (n.userId === userId ? { ...n, lue: true } : n)) }));
         }),
-      // Inscription à un événement : enregistrée côté serveur (offre-service), donc conservée d'un appareil à l'autre.
-      basculerInscription(userId, evenementId) {
-        const deja = (dbRef.current.inscriptions[userId] ?? []).includes(evenementId);
-        return ecritures(async () => {
-          if (deja) await S.inscriptions.quitter(evenementId);
-          else await S.inscriptions.rejoindre(evenementId);
-          majDb((s) => {
-            const actuelles = s.inscriptions[userId] ?? [];
-            const suivantes = deja ? actuelles.filter((e) => e !== evenementId) : [...new Set([...actuelles, evenementId])];
-            return { ...s, inscriptions: { ...s.inscriptions, [userId]: suivantes } };
-          });
-        });
-      },
+      // Événements (administrateur)
+      ajouterEvenement: (donnees) =>
+        ecritures(async () => {
+          await S.evenements.creer(M.evenementVersRequete(donnees));
+          await rafraichirEvenements();
+        }),
+      modifierEvenement: (id, donnees) =>
+        ecritures(async () => {
+          await S.evenements.modifier(id, M.evenementVersRequete(donnees));
+          await rafraichirEvenements();
+        }),
+      supprimerEvenement: (id) =>
+        ecritures(async () => {
+          await S.evenements.supprimer(id);
+          await rafraichirEvenements();
+        }),
     };
   }, [majDb]);
 

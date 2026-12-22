@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Download, FileText, Sparkles } from 'lucide-react';
+import { Download, Eye, FileText, Sparkles } from 'lucide-react';
 import Introuvable from '../../components/Introuvable';
-import { ApercuCv } from '../../components/Cv';
+import { ApercuCv, VisionneuseCv } from '../../components/Cv';
 import { Page } from '../../components/Layouts';
 import { Bouton, Carte, Confirmation, Etiquettes, FilAriane, Selection } from '../../components/ui';
 import { useRecruteur } from '../../context/StoreContext';
@@ -31,6 +31,7 @@ export default function DetailCandidature() {
   const { id } = useParams();
   const { mesCandidatures, offreDe, utilisateurDe, profilDe, changerStatut, notifier } = useRecruteur();
   const [nouveau, setNouveau] = useState(null);
+  const [cvOuvert, setCvOuvert] = useState(false);
   const c = mesCandidatures.find((x) => x.id === id);
   if (!c) return <Introuvable titre="Détail de la candidature" retour="/recruteur/candidatures" label="Retour aux candidatures" />;
 
@@ -83,11 +84,16 @@ export default function DetailCandidature() {
             <span className="flex items-center gap-2 text-label-md text-on-surface min-w-0">
               <FileText className="w-4 h-4 text-primary shrink-0" aria-hidden="true" /><span className="break-all">{c.cv}</span>
             </span>
-            <Bouton variante="secondaire" taille="sm" icone={Download} onClick={() => telechargerCv(candidat, profil, c.cv, c.cvId)}>Télécharger</Bouton>
+            <span className="flex gap-2 shrink-0">
+              <Bouton variante="secondaire" taille="sm" icone={Eye} onClick={() => setCvOuvert(true)}>Plein écran</Bouton>
+              <Bouton variante="secondaire" taille="sm" icone={Download} onClick={() => telechargerCv(candidat, profil, c.cv, c.cvId)}>Télécharger</Bouton>
+            </span>
           </div>
-          <div className="p-6 bg-background min-h-[520px]"><ApercuCv candidat={candidat} profil={profil} /></div>
+          <div className="p-4 bg-background"><ApercuCv candidat={candidat} profil={profil} cvId={c.cvId} sansBarre hauteur="h-[72vh]" /></div>
         </Carte>
       </div>
+
+      {cvOuvert && <VisionneuseCv candidat={candidat} profil={profil} cvId={c.cvId} nom={c.cv} sansBarre onFermer={() => setCvOuvert(false)} />}
 
       {nouveau && (
         <Confirmation

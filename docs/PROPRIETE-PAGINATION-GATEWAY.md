@@ -48,8 +48,8 @@ Configurée dans `config-repo/gateway.properties` + `gateway/resilience` :
 
 ## 4. Données déplacées dans la base
 
-- **Inscriptions aux événements** : table `inscription_evenement` (offre-service), API `GET /api/inscriptions/moi`,
-  `PUT|DELETE /api/inscriptions/{evenementId}`.
+- **Inscriptions aux événements** : fonctionnalité retirée (les événements sont informatifs). Création, modification et
+  suppression des événements réservées à l'administrateur (page « Événements » de l'espace admin).
 - **Photo de profil** : fichier de type `PHOTO` (une seule par utilisateur), lue via `GET /api/fichiers/photo/{keycloakId}`.
 - **Date d'inscription** : colonne `date_inscription` sur candidat, recruteur, administrateur (null pour les profils
   créés avant ; `seed-demo.sql` la renseigne pour les comptes de démo).

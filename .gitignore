@@ -34,3 +34,11 @@ build/
 
 ### Secrets locaux ###
 .env
+
+# Fichiers de test / journaux locaux
+build.log
+seed.log
+logs.txt
+gw.txt
+ps*.txt
+*.log
