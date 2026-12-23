@@ -39,7 +39,7 @@ export default function Accueil() {
                 <MapPin className="absolute left-3 w-4 h-4 text-text-muted pointer-events-none" aria-hidden="true" />
                 <Selection name="ville" aria-label="Ville" vide="Toutes les villes" options={VILLES} className="!pl-9" />
               </span>
-              <Bouton type="submit" taille="lg" className="md:col-span-4">Rechercher une offre</Bouton>
+              <Bouton type="submit" variante="succes" taille="lg" className="md:col-span-4">Rechercher une offre</Bouton>
             </form>
           </div>
         </section>
