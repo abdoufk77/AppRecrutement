@@ -20,7 +20,7 @@ echo "$checksum  release.tar.gz" | sha256sum -c -
 mkdir -p "$checksum"
 tar xzf release.tar.gz -C "$checksum"
 cd "$checksum"
-chmod -R a+rX config.git docker
+chmod -R a+rX config docker
 if [[ ! -f ../test.env ]]; then
   echo "KEYCLOAK_ADMIN_PASSWORD=$(openssl rand -hex 24)" > ../test.env
 fi

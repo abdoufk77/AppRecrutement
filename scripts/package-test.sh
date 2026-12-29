@@ -16,8 +16,7 @@ if grep -REin '([[:alnum:]-]+\.cloudapp\.azure\.com|\.database\.azure\.com|\.blo
 fi
 git -C "$bundle/config" add config-repo
 git -C "$bundle/config" -c user.name=TEST -c user.email=test@localhost commit -qm configRepo
-git clone -q --bare --no-local "$bundle/config" "$bundle/config.git"
-rm -rf "$bundle/config"
+test -f "$bundle/config/.git/HEAD"
 cd "$bundle"
 compose=(docker compose -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.test.yml)
 "${compose[@]}" config --quiet
@@ -26,4 +25,4 @@ test "$(wc -l < images.txt)" -eq 11
 while read -r image; do
   docker manifest inspect "$image" >/dev/null
 done < images.txt
-tar czf "$RUNNER_TEMP/test.tar.gz" docker-compose*.yml docker config.git
+tar czf "$RUNNER_TEMP/test.tar.gz" docker-compose*.yml docker config
