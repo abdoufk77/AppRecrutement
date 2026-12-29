@@ -1,4 +1,5 @@
 param(
+    [ValidatePattern('^[a-z0-9]+$')][string]$Region = 'francecentral',
     [Parameter(Mandatory)][guid]$Subscription,
     [Parameter(Mandatory)][string]$AcrName,
     [Parameter(Mandatory)][ipaddress]$SshIp,
@@ -33,7 +34,6 @@ $account = Azure account show --subscription $Subscription
 if ($account.id -ne $Subscription) { throw 'Abonnement incorrect' }
 Invoke-Checked az account set --subscription $Subscription
 $dev = Azure vm show -g rg-recruitai-dev -n vm-recruitai-dev
-$region = $dev.location
 $size = $dev.hardwareProfile.vmSize
 $acr = Azure acr show -n $AcrName
 if ($acr.publicNetworkAccess -eq 'Disabled') { throw 'ACR inaccessible depuis le reseau TEST' }
@@ -49,10 +49,6 @@ try {
 }
 $release = @($images | Where-Object { $_.StartsWith("$($acr.loginServer)/recruitai/") } | Sort-Object -Unique)
 if ($release.Count -ne 11) { throw '11 images applicatives attendues' }
-foreach ($image in $release) {
-    $reference = $image.Substring($acr.loginServer.Length + 1)
-    Azure acr repository show -n $AcrName --image $reference | Out-Null
-}
 $sku = Azure vm list-skus -l $region --size $size --resource-type virtualMachines --all --query "[?name=='$size'] | [0]"
 if (!$sku -or ($sku.restrictions.type -contains 'Location')) { throw "Taille indisponible : $size" }
 $usage = Azure vm list-usage -l $region
@@ -70,6 +66,46 @@ foreach ($name in @($group, $state)) {
     if ((Azure group exists -n $name) -and (Azure group show -n $name).tags.owner -ne 'recruitai-test') {
         throw "Groupe existant non dedie : $name"
     }
+    if ((Azure group exists -n $name) -and (Azure group show -n $name).location -ne $Region) {
+        throw "Region incompatible pour $name"
+    }
+}
+$token = 'recruitai-test-pull'
+$map = 'recruitai-test-read'
+$permissions = @()
+$repositories = @()
+foreach ($image in $release) {
+    $repository = $image.Substring($acr.loginServer.Length + 1).Split(':')[0]
+    $repositories += @('--repository', $repository, 'content/read', 'metadata/read')
+    $permissions += @("repositories/$repository/content/read", "repositories/$repository/metadata/read")
+}
+$scopeMap = Azure acr scope-map list -r $AcrName --query "[?name=='$map'] | [0]"
+if (!$scopeMap) {
+    $scopeMap = Azure acr scope-map create -n $map -r $AcrName @repositories
+}
+if (!$scopeMap.actions -or (Compare-Object $permissions $scopeMap.actions)) { throw 'Permissions ACR TEST inattendues' }
+$reader = Azure acr token list -r $AcrName --query "[?name=='$token'] | [0]"
+if (!$reader) {
+    Azure acr token create -n $token -r $AcrName --scope-map $map --no-passwords | Out-Null
+} elseif ($reader.scopeMapId -ne $scopeMap.id -or $reader.status -ne 'enabled') {
+    throw 'Jeton TEST incompatible'
+}
+$password = Azure acr token credential generate -n $token -r $AcrName --password1 --days 7 --query 'passwords[0]'
+$auth = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("${token}:$($password.value)"))
+if (!$password.value) { throw 'Identifiant de lecture TEST indisponible' }
+$server = $acr.loginServer
+$headers = @{Accept='application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.docker.distribution.manifest.v2+json, application/vnd.oci.image.manifest.v1+json'}
+foreach ($image in $release) {
+    $path = $image.Substring($acr.loginServer.Length + 1).Replace(':','/manifests/')
+    $repoName = $path.Split('/')[0..1] -join '/'
+    $url = "https://$server/oauth2/token?service=$server&scope=repository:${repoName}:pull"
+    $access = Invoke-RestMethod -Uri $url -Headers @{Authorization="Basic $auth"}
+    $bearer = if ($access.token) { $access.token } else { $access.access_token }
+    if (!$bearer) { throw "Acces refuse : $repoName" }
+    $headers.Authorization = "Bearer $bearer"
+    Invoke-WebRequest -UseBasicParsing -Method Head -Uri "https://$($acr.loginServer)/v2/$path" -Headers $headers | Out-Null
+}
+foreach ($name in @($group, $state)) {
     Azure group create -n $name -l $region --tags owner=recruitai-test | Out-Null
 }
 foreach ($ns in @('Microsoft.Compute','Microsoft.Network','Microsoft.Storage','Microsoft.ManagedIdentity')) {
@@ -97,12 +133,6 @@ foreach ($container in @('tfstate','releases')) {
     Grant-Role $ci.principalId 'Storage Blob Data Contributor' $scope
     if ($container -eq 'releases') { Grant-Role $vm.principalId 'Storage Blob Data Reader' $scope }
 }
-$role = 'AcrPull'
-if ($acr.roleAssignmentMode -match 'abac') { $role = 'Container Registry Repository Reader' }
-foreach ($principal in @($vm.principalId, $ci.principalId)) {
-    Grant-Role $principal 'Reader' $acr.id
-    Grant-Role $principal $role $acr.id
-}
 
 $endpoint = "repos/$repo/environments/test"
 '{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}' | gh api -X PUT $endpoint --input - --silent
@@ -113,6 +143,8 @@ foreach ($pattern in @('test-deploy-*','test-destroy-*')) {
         Invoke-Checked gh api -X POST "$endpoint/deployment-branch-policies" -f "name=$pattern" -f type=tag --silent
     }
 }
+$password.value | gh secret set TEST_PULL_PASSWORD --env test
+if ($LASTEXITCODE) { throw 'Enregistrement du secret TEST impossible' }
 $settings = @{
     TEST_CLIENT_ID=$ci.clientId
     TEST_TENANT_ID=$account.tenantId

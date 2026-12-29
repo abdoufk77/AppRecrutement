@@ -4,7 +4,11 @@ Depuis la racine du dépôt, sur `terraform-test`, utiliser PowerShell, Git, SSH
 
 ## Préparation unique
 
-Se connecter avec un compte administrateur du dépôt et un compte Azure autorisé à attribuer des rôles. Vérifier que l’abonnement est celui de DEV. Le script lit la taille et la région de la VM DEV. Il crée les groupes TEST, le stockage, les droits de lecture sur le registre existant, les identités et l’environnement GitHub `test`. Les coûts de stockage commencent dès cette préparation.
+La région par défaut est **France Centre** (`-Region francecentral`). Le script lit la taille de la VM DEV et contrôle le quota dans la région TEST. Il crée sur le registre existant une autorisation `recruitai-test-read` et un jeton `recruitai-test-pull` limité à la lecture des 11 dépôts. Chaque préparation renouvelle son premier mot de passe pour sept jours. Attendre la fin des déploiements avant de relancer le script.
+
+Les 11 manifestes sont vérifiés avant la création des groupes. GitHub conserve le mot de passe dans le secret d’environnement `TEST_PULL_PASSWORD`. Pendant le déploiement, le workflow le transmet à la VM via un blob privé temporaire, supprimé en fin d’étape. En cas d’interruption brutale, vérifier les blobs `pull-*` du conteneur `releases`. Après la démo, désactiver le jeton avec `az acr token update -r <nom-acr> -n recruitai-test-pull --status disabled` si l’environnement est abandonné.
+
+Se connecter avec un compte administrateur du dépôt et un compte Azure autorisé à attribuer des rôles. Vérifier que l’abonnement est celui de DEV. Le script lit la taille de la VM DEV. Il crée les groupes TEST, le stockage, les droits de lecture sur le registre existant, les identités et l’environnement GitHub `test`. Les coûts de stockage commencent dès cette préparation.
 
 ```powershell
 az login
@@ -21,7 +25,7 @@ Remplacer les valeurs entre chevrons. Utiliser le SHA complet d’une exécution
 ./scripts/bootstrap-test.ps1 -Subscription '<GUID>' -AcrName '<nom-sans-azurecr.io>' -SshIp '<IPv4>' -PublicKey "$HOME/.ssh/recruitai-test.pub" -ImageTag '<SHA-40>'
 ```
 
-En cas d’échec de la vérification ACR, contrôler les droits de lecture des dépôts et les restrictions réseau. Avec un registre en mode ABAC, les identités de TEST utilisent Container Registry Repository Reader. Le jeton de publication DEV reste réservé à la CI existante. Si les droits viennent d’être attribués, attendre leur propagation puis réessayer. Protéger les tags `test-deploy-*` et `test-destroy-*` dans les règles GitHub pour réserver leur création aux responsables de la démo.
+En cas d’échec de la vérification ACR, contrôler les droits de lecture des dépôts et les restrictions réseau. Le jeton de publication DEV reste réservé à la CI existante. Si les droits viennent d’être attribués, attendre leur propagation puis réessayer. Protéger les tags `test-deploy-*` et `test-destroy-*` dans les règles GitHub pour réserver leur création aux responsables de la démo.
 
 ## Déploiement
 

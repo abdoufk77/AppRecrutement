@@ -82,10 +82,14 @@ jobs:
           subscription-id: ${{ vars.TEST_SUBSCRIPTION_ID }}
       - name: Check and upload release
         if: startsWith(github.ref, 'refs/tags/test-deploy-')
+        env:
+          TEST_PULL_PASSWORD: ${{ secrets.TEST_PULL_PASSWORD }}
         run: |
           [[ "$IMAGE_TAG" =~ ^[0-9a-f]{40}$ ]]
           git merge-base --is-ancestor "$IMAGE_TAG" origin/dev
-          az acr login -n "${ACR_LOGIN_SERVER%%.*}"
+          printf '%s' "${TEST_PULL_PASSWORD:?}" | docker login "$ACR_LOGIN_SERVER" -u recruitai-test-pull --password-stdin
+          trap 'docker logout "$ACR_LOGIN_SERVER" >/dev/null' EXIT
+          unset TEST_PULL_PASSWORD
           bash scripts/package-test.sh
           bundle="$RUNNER_TEMP/test.tar.gz"
           hash=$(sha256sum "$bundle" | cut -d ' ' -f1)
@@ -116,10 +120,21 @@ jobs:
           terraform apply -lock-timeout=3m test.tfplan
       - name: Deploy and verify TEST
         if: startsWith(github.ref, 'refs/tags/test-deploy-')
+        env:
+          TEST_PULL_PASSWORD: ${{ secrets.TEST_PULL_PASSWORD }}
         run: |
           vm=$(terraform -chdir=infra/test output -raw vm_name)
           [[ "$vm" == vm-recruitai-test ]]
           ip=$(terraform -chdir=infra/test output -raw public_ip)
+          credential="$RUNNER_TEMP/test-pull"
+          blob="pull-$BUNDLE_SHA"
+          umask 077
+          printf '%s' "${TEST_PULL_PASSWORD:?}" > "$credential"
+          unset TEST_PULL_PASSWORD
+          az storage blob upload --auth-mode login --account-name "$STORAGE" -c releases \
+            -f "$credential" -n "$blob" --overwrite --no-progress -o none
+          rm -f "$credential"
+          trap 'az storage blob delete --auth-mode login --account-name "$STORAGE" -c releases -n "$blob" -o none' EXIT
           result=$(az vm run-command invoke -g rg-recruitai-test -n "$vm" \
             --command-id RunShellScript --scripts @docker/deploy-test.sh \
             --parameters "$STORAGE" "$IMAGE_TAG" "$BUNDLE_SHA" "$ACR_LOGIN_SERVER" "$VM_CLIENT" \

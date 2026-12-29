@@ -29,11 +29,16 @@ printf 'IMAGE_TAG=%s\nACR_LOGIN_SERVER=%s\n' "$release" "$registry" >> .env
 compose=(docker compose -p recruitai-test -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.test.yml)
 trap 'echo "Échec du déploiement TEST"; "${compose[@]}" ps -a' ERR
 "${compose[@]}" config --quiet
-az acr login -n "${registry%%.*}" --expose-token --query accessToken -o tsv |
-  docker login "$registry" -u 00000000-0000-0000-0000-000000000000 --password-stdin
-trap 'docker logout "$registry" >/dev/null' EXIT
+export DOCKER_CONFIG
+DOCKER_CONFIG=$(mktemp -d /run/recruitai-login.XXXXXXXX)
+trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+az storage blob download --auth-mode login --account-name "$storage" -c releases \
+  -n "pull-$checksum" -f "$DOCKER_CONFIG/password" --no-progress --output none
+docker login "$registry" -u recruitai-test-pull --password-stdin < "$DOCKER_CONFIG/password"
 "${compose[@]}" pull --policy missing --quiet
 "${compose[@]}" pull --policy missing --quiet seed
+docker logout "$registry" >/dev/null
+rm -f "$DOCKER_CONFIG/password"
 "${compose[@]}" up -d --no-build --pull never --wait --wait-timeout 600
 curl -fsS --max-time 10 --retry 20 --retry-delay 5 --retry-all-errors -o /dev/null http://127.0.0.1:8080/realms/recrutement/.well-known/openid-configuration
 curl -fsS --max-time 10 -o /dev/null http://127.0.0.1:3000/
