@@ -120,10 +120,13 @@ if (!$storage) {
 }
 $ci = Azure identity create -g $state -l $Region -n github-recruitai-test
 $vm = Azure identity create -g $state -l $Region -n pull-recruitai-test
-$subject = "repo:${repo}:environment:test"
+$repository = Invoke-Checked gh api "repos/$repo" | ConvertFrom-Json
+$subject = "repo:$($repository.owner.login)@$($repository.owner.id)/$($repository.name)@$($repository.id):environment:test"
 $cred = Azure identity federated-credential list -g $state --identity-name $ci.name --query "[?name=='github-test'] | [0]"
 if (!$cred) {
     Azure identity federated-credential create -g $state --identity-name $ci.name -n github-test --issuer https://token.actions.githubusercontent.com --subject $subject --audiences api://AzureADTokenExchange | Out-Null
+} elseif ($cred.subject -ceq "repo:${repo}:environment:test") {
+    Azure identity federated-credential update -g $state --identity-name $ci.name -n github-test --subject $subject | Out-Null
 } elseif ($cred.subject -cne $subject) { throw 'Sujet OIDC incorrect' }
 
 Grant-Role $ci.principalId 'Contributor' (Azure group show -n $group).id
