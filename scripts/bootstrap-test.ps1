@@ -1,5 +1,5 @@
 param(
-    [ValidatePattern('^[a-z0-9]+$')][string]$Region = 'francecentral',
+    [ValidatePattern('^[a-z0-9]+$')][string]$Region = 'norwayeast',
     [Parameter(Mandatory)][guid]$Subscription,
     [Parameter(Mandatory)][string]$AcrName,
     [Parameter(Mandatory)][ipaddress]$SshIp,
@@ -66,7 +66,7 @@ foreach ($name in @($group, $state)) {
     if ((Azure group exists -n $name) -and (Azure group show -n $name).tags.owner -ne 'recruitai-test') {
         throw "Groupe existant non dedie : $name"
     }
-    if ((Azure group exists -n $name) -and (Azure group show -n $name).location -ne $Region) {
+    if ((Azure group exists -n $name) -and (Azure group show -n $name).tags.deploymentRegion -notin @($null, $Region)) {
         throw "Region incompatible pour $name"
     }
 }
@@ -106,7 +106,8 @@ foreach ($image in $release) {
     Invoke-WebRequest -UseBasicParsing -Method Head -Uri "https://$($acr.loginServer)/v2/$path" -Headers $headers | Out-Null
 }
 foreach ($name in @($group, $state)) {
-    Azure group create -n $name -l $region --tags owner=recruitai-test | Out-Null
+    if (!(Azure group exists -n $name)) { Azure group create -n $name -l $region --tags owner=recruitai-test | Out-Null }
+    Azure group update -n $name --set tags.deploymentRegion=$region | Out-Null
 }
 foreach ($ns in @('Microsoft.Compute','Microsoft.Network','Microsoft.Storage','Microsoft.ManagedIdentity')) {
     if ((Azure provider show -n $ns).registrationState -ne 'Registered') {

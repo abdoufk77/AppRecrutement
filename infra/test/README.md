@@ -4,7 +4,7 @@ Depuis la racine du dépôt, sur `terraform-test`, utiliser PowerShell, Git, SSH
 
 ## Préparation unique
 
-La région par défaut est **France Centre** (`-Region francecentral`). Le script lit la taille de la VM DEV et contrôle le quota dans la région TEST. Il crée sur le registre existant une autorisation `recruitai-test-read` et un jeton `recruitai-test-pull` limité à la lecture des 11 dépôts. Chaque préparation renouvelle son premier mot de passe pour sept jours. Attendre la fin des déploiements avant de relancer le script.
+La région par défaut est **Norvège Est** (`-Region norwayeast`). Le script lit la taille de la VM DEV et contrôle le quota dans la région TEST. Il crée sur le registre existant une autorisation `recruitai-test-read` et un jeton `recruitai-test-pull` limité à la lecture des 11 dépôts. Chaque préparation renouvelle son premier mot de passe pour sept jours. Attendre la fin des déploiements avant de relancer le script.
 
 Les 11 manifestes sont vérifiés avant la création des groupes. GitHub conserve le mot de passe dans le secret d’environnement `TEST_PULL_PASSWORD`. Pendant le déploiement, le workflow le transmet à la VM via un blob privé temporaire, supprimé en fin d’étape. En cas d’interruption brutale, vérifier les blobs `pull-*` du conteneur `releases`. Après la démo, désactiver le jeton avec `az acr token update -r <nom-acr> -n recruitai-test-pull --status disabled` si l’environnement est abandonné.
 

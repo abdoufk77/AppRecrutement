@@ -41,7 +41,7 @@ data "azurerm_resource_group" "test" {
 
 locals {
   group  = data.azurerm_resource_group.test.name
-  region = data.azurerm_resource_group.test.location
+  region = data.azurerm_resource_group.test.tags["deploymentRegion"]
 }
 
 resource "azurerm_virtual_network" "test" {
