@@ -21,6 +21,7 @@ mkdir -p "$checksum"
 tar xzf release.tar.gz -C "$checksum"
 cd "$checksum"
 chmod -R a+rX config docker
+chown -R 100:101 config
 if [[ ! -f ../test.env ]]; then
   echo "KEYCLOAK_ADMIN_PASSWORD=$(openssl rand -hex 24)" > ../test.env
 fi

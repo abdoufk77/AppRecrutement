@@ -4,7 +4,7 @@ services:
       CONFIG_GIT_URI: file:///test-config
       CONFIG_GIT_LABEL: configRepo
     volumes:
-      - ./config:/test-config:ro
+      - ./config:/test-config:rw
   notification-service:
     environment:
       SPRING_MAIL_HOST: mailpit
