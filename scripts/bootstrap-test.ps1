@@ -118,8 +118,8 @@ $storage = Azure storage account list -g $state --query "[?name=='$store'] | [0]
 if (!$storage) {
     $storage = Azure storage account create -n $store -g $state -l $region --sku Standard_LRS --kind StorageV2 --allow-blob-public-access false --min-tls-version TLS1_2
 }
-$ci = Azure identity create -g $state -n github-recruitai-test
-$vm = Azure identity create -g $state -n pull-recruitai-test
+$ci = Azure identity create -g $state -l $Region -n github-recruitai-test
+$vm = Azure identity create -g $state -l $Region -n pull-recruitai-test
 $subject = "repo:${repo}:environment:test"
 $cred = Azure identity federated-credential list -g $state --identity-name $ci.name --query "[?name=='github-test'] | [0]"
 if (!$cred) {
