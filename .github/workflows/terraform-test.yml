@@ -1,0 +1,129 @@
+name: Terraform TEST
+
+on:
+  push:
+    branches: [terraform-test]
+    tags: ['test-deploy-*', 'test-destroy-*']
+
+permissions:
+  contents: read
+
+env:
+  TF_IN_AUTOMATION: 'true'
+  TF_INPUT: 'false'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check TEST branch
+        if: github.ref_type == 'tag'
+        run: |
+          git merge-base --is-ancestor HEAD origin/terraform-test
+          git cat-file -e HEAD:infra/test/main.tf
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.11.4'
+          terraform_wrapper: false
+      - name: Validate TEST
+        run: |
+          terraform -chdir=infra/test fmt -check
+          terraform -chdir=infra/test init -backend=false
+          terraform -chdir=infra/test validate
+          bash -n docker/deploy-test.sh
+          bash -n scripts/package-test.sh
+          docker compose -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.test.yml config --quiet
+        env:
+          IMAGE_TAG: validation
+          ACR_LOGIN_SERVER: example.azurecr.io
+
+  azure:
+    needs: validate
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    environment: test
+    timeout-minutes: 60
+    concurrency:
+      group: recruitai-terraform-test
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      ARM_CLIENT_ID: ${{ vars.TEST_CLIENT_ID }}
+      ARM_TENANT_ID: ${{ vars.TEST_TENANT_ID }}
+      ARM_SUBSCRIPTION_ID: ${{ vars.TEST_SUBSCRIPTION_ID }}
+      ARM_USE_OIDC: 'true'
+      TF_VAR_identity_id: ${{ vars.TEST_IDENTITY_ID }}
+      TF_VAR_vm_size: ${{ vars.TEST_VM_SIZE }}
+      TF_VAR_ssh_ip: ${{ vars.TEST_SSH_IP }}
+      TF_VAR_ssh_public_key: ${{ vars.TEST_SSH_KEY }}
+      STORAGE: ${{ vars.TEST_STORAGE }}
+      VM_CLIENT: ${{ vars.TEST_VM_CLIENT_ID }}
+      ACR_LOGIN_SERVER: ${{ vars.TEST_REGISTRY }}
+      IMAGE_TAG: ${{ vars.TEST_IMAGE_TAG }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.11.4'
+          terraform_wrapper: false
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.TEST_CLIENT_ID }}
+          tenant-id: ${{ vars.TEST_TENANT_ID }}
+          subscription-id: ${{ vars.TEST_SUBSCRIPTION_ID }}
+      - name: Check and upload release
+        if: startsWith(github.ref, 'refs/tags/test-deploy-')
+        run: |
+          [[ "$IMAGE_TAG" =~ ^[0-9a-f]{40}$ ]]
+          git merge-base --is-ancestor "$IMAGE_TAG" origin/dev
+          az acr login -n "${ACR_LOGIN_SERVER%%.*}"
+          bash scripts/package-test.sh
+          bundle="$RUNNER_TEMP/test.tar.gz"
+          hash=$(sha256sum "$bundle" | cut -d ' ' -f1)
+          az storage blob upload --auth-mode login --account-name "$STORAGE" -c releases \
+            -f "$bundle" -n "$hash.tar.gz" --overwrite --no-progress -o none
+          echo "BUNDLE_SHA=$hash" >> "$GITHUB_ENV"
+      - name: Plan and apply TEST
+        working-directory: infra/test
+        run: |
+          expected="recruittest${ARM_SUBSCRIPTION_ID//-/}"
+          [[ "$STORAGE" == "${expected:0:23}" ]]
+          [[ "${TF_VAR_identity_id,,}" == "/subscriptions/${ARM_SUBSCRIPTION_ID,,}/resourcegroups/rg-recruitai-test-state/providers/microsoft.managedidentity/userassignedidentities/pull-recruitai-test" ]]
+          terraform init -reconfigure -backend-config="storage_account_name=$STORAGE"
+          case "$GITHUB_REF" in
+            refs/tags/test-deploy-*) mode=deploy ;;
+            refs/tags/test-destroy-*) mode=destroy ;;
+            *) exit 1 ;;
+          esac
+          args=()
+          if [[ "$mode" == destroy ]]; then args+=(-destroy); fi
+          terraform plan -lock-timeout=3m "${args[@]}" -out=test.tfplan
+          terraform show -json test.tfplan | jq -e --arg mode "$mode" '
+            all(.resource_changes[]? | select(.mode == "managed");
+              ((.change.before.id // "") | ascii_downcase |
+                . == "" or contains("/resourcegroups/rg-recruitai-test/")) and
+              (if $mode == "destroy" then (.change.actions == ["delete"] or .change.actions == ["no-op"])
+               else (.change.actions | index("delete") == null) end))'
+          terraform apply -lock-timeout=3m test.tfplan
+      - name: Deploy and verify TEST
+        if: startsWith(github.ref, 'refs/tags/test-deploy-')
+        run: |
+          vm=$(terraform -chdir=infra/test output -raw vm_name)
+          [[ "$vm" == vm-recruitai-test ]]
+          ip=$(terraform -chdir=infra/test output -raw public_ip)
+          result=$(az vm run-command invoke -g rg-recruitai-test -n "$vm" \
+            --command-id RunShellScript --scripts @docker/deploy-test.sh \
+            --parameters "$STORAGE" "$IMAGE_TAG" "$BUNDLE_SHA" "$ACR_LOGIN_SERVER" "$VM_CLIENT" \
+            --query 'value[].message' -o tsv)
+          printf '%s\n' "$result"
+          grep -Fxq "RECRUITAI_TEST_DEPLOYED=$IMAGE_TAG" <<< "$result"
+          echo "TEST : azureuser@$ip — version $IMAGE_TAG" >> "$GITHUB_STEP_SUMMARY"

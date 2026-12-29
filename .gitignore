@@ -42,3 +42,14 @@ logs.txt
 gw.txt
 ps*.txt
 *.log
+
+# Terraform TEST
+**/.terraform/
+*.tfstate*
+*.tfplan
+*.tfvars
+*.pem
+*.key
+id_ed25519*
+.env.*
+!.env.example

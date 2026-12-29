@@ -1,0 +1,13 @@
+#cloud-config
+runcmd:
+  - |
+    set -eu
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update
+    apt-get install -y ca-certificates curl git docker.io docker-compose-v2
+    systemctl enable --now docker
+    curl -fsSL --retry 4 https://aka.ms/InstallAzureCLIDeb -o /tmp/install-az.sh
+    bash /tmp/install-az.sh
+    docker compose version
+    az version
+    touch /var/lib/recruitai-ready
